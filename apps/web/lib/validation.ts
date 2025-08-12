@@ -1,0 +1,31 @@
+import { z } from "zod";
+
+export const registrationSchema = z
+  .object({
+    email: z.string().email("Invalid email address"),
+    password: z.string().min(8, "Password must be at least 8 characters"),
+    confirmPassword: z.string(),
+    completeName: z.string().min(1, "Complete name is required"),
+    address: z.string().min(1, "Address is required"),
+    userType: z.enum(["customer", "business"], {
+      errorMap: () => ({ message: "Please select a user type" }),
+    }),
+  })
+  .refine((data) => data.password === data.confirmPassword, {
+    message: "Passwords do not match",
+    path: ["confirmPassword"],
+  });
+
+export type RegistrationFormData = z.infer<typeof registrationSchema>;
+
+export const loginSchema = z.object({
+  email: z
+    .string()
+    .min(1, "Email is required")
+    .email("Invalid email address"),
+  password: z
+    .string()
+    .min(6, "Password must be at least 8 characters"),
+});
+
+export type LoginSchema = z.infer<typeof loginSchema>;
