@@ -1,34 +1,52 @@
- "use client";
+"use client";
 
-import { useState } from 'react';
-import { Eye, EyeOff, Mail, Lock } from 'lucide-react';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import Image from 'next/image';
-import HeroImage from '@/public/images/hero.png'; // Placeholder for isometric laundromat illustration
+import { useState } from "react";
+import { loginSchema } from "@/lib/validation";
+import { Eye, EyeOff, Mail, Lock } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import Image from "next/image";
+import HeroImage from "@/public/images/hero.png";
+import Link from "next/link";
 
 export default function LoginPage() {
   const [showPassword, setShowPassword] = useState(false);
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [rememberMe, setRememberMe] = useState(false);
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [errors, setErrors] = useState<{ email?: string; password?: string }>({});
 
-  const togglePasswordVisibility = () => {
-    setShowPassword(!showPassword);
+  const togglePasswordVisibility = () => setShowPassword(!showPassword);
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+
+    const result = loginSchema.safeParse({ email, password });
+
+    if (!result.success) {
+      const fieldErrors = result.error.flatten().fieldErrors;
+      setErrors({
+        email: fieldErrors.email?.[0],
+        password: fieldErrors.password?.[0],
+      });
+      return;
+    }
+
+    setErrors({});
+    console.log("Form submitted:", result.data);
   };
 
   return (
     <div className="min-h-screen bg-gray-100 flex">
+      {/* Left image */}
       <div className="hidden lg:flex lg:w-1/2 items-center justify-center p-5">
         <div className="relative w-full max-w-2xl">
-            <Image src={HeroImage} alt='hero-image' />
+          <Image src={HeroImage} alt="hero-image" />
         </div>
       </div>
 
-      {/* Right Side - Login Form */}
+      {/* Right form */}
       <div className="w-full lg:w-1/2 flex items-center justify-center p-6 lg:p-12">
         <div className="w-full max-w-md p-12 bg-white rounded-lg shadow-lg space-y-6">
-          {/* Header */}
           <div className="mb-8">
             <h1 className="text-lg font-semibold text-gray-800">
               Welcome to
@@ -38,12 +56,12 @@ export default function LoginPage() {
             </h2>
           </div>
 
-          {/* Social Login Buttons */}
+          {/* Social Sign In */}
           <div className="space-y-4">
             <Button
               type="button"
               variant="outline"
-              className="w-full h-12 border-gray-300 hover:bg-gray-50 transition-colors duration-200"
+              className="w-full h-12 border-gray-300 hover:bg-gray-50"
             >
               <div className="flex items-center justify-center space-x-3">
                 <div className="w-5 h-5 bg-red-500 rounded-full flex items-center justify-center">
@@ -56,7 +74,7 @@ export default function LoginPage() {
             <Button
               type="button"
               variant="outline"
-              className="w-full h-12 border-gray-300 hover:bg-gray-50 transition-colors duration-200"
+              className="w-full h-12 border-gray-300 hover:bg-gray-50"
             >
               <div className="flex items-center justify-center space-x-3">
                 <div className="w-5 h-5 bg-blue-600 rounded flex items-center justify-center">
@@ -77,71 +95,81 @@ export default function LoginPage() {
             </div>
           </div>
 
-          {/* Login Form */}
-          <form className="space-y-6">
-            {/* Email Field */}
+          {/* Email & Password Form */}
+          <form className="space-y-6" onSubmit={handleSubmit}>
             <div>
               <div className="relative">
-                <Mail className="absolute left-4 top-1/2 transform -translate-y-1/2 text-gray-400 w-5 h-5" />
+                <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                  <Mail className="h-5 w-5 text-gray-400" />
+                </div>
                 <Input
                   type="email"
                   placeholder="example@gmail.com"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  className="pl-12 h-12 border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent transition-all duration-200"
+                  className="pl-10 h-12 bg-gray-50 border-0 focus:ring-2 focus:ring-purple-500"
                 />
               </div>
+              {errors.email && (
+                <p className="text-red-500 text-sm mt-1">
+                  {errors.email}
+                </p>
+              )}
             </div>
 
-            {/* Password Field */}
             <div>
               <div className="relative">
-                <Lock className="absolute left-4 top-1/2 transform -translate-y-1/2 text-gray-400 w-5 h-5" />
+                <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                  <Lock className="h-5 w-5 text-gray-400" />
+                </div>
                 <Input
                   type={showPassword ? "text" : "password"}
                   placeholder="••••••••••"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  className="pl-12 pr-12 h-12 border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent transition-all duration-200"
+                  className="pl-10 h-12 bg-gray-50 border-0 focus:ring-2 focus:ring-purple-500"
                 />
                 <button
                   type="button"
-                  onClick={togglePasswordVisibility}
-                  className="absolute right-4 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-gray-600 transition-colors duration-200"
+                  onClick={() => setShowPassword(!showPassword)}
+                  className="absolute inset-y-0 right-0 pr-3 flex items-center"
                 >
-                  {showPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
+                  {showPassword ? (
+                    <EyeOff className="h-5 w-5 text-gray-400 hover:text-gray-600" />
+                  ) : (
+                    <Eye className="h-5 w-5 text-gray-400 hover:text-gray-600" />
+                  )}
                 </button>
               </div>
+              {errors.password && (
+                <p className="text-red-500 text-sm mt-1">
+                  {errors.password}
+                </p>
+              )}
             </div>
 
-            {/* Remember Me and Forgot Password */}
             <div className="flex items-center justify-between">
               <button
                 type="button"
-                className="text-sm text-purple-600 hover:text-purple-700 font-medium transition-colors duration-200"
+                className="text-sm text-purple-600 hover:text-purple-700 font-medium"
               >
                 Forgot Password?
               </button>
             </div>
 
-            {/* Login Button */}
             <Button
               type="submit"
-              className="w-full h-12 bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 text-white font-semibold rounded-lg transition-all duration-200 transform hover:scale-[1.02]"
+              className="w-full h-12 bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 text-white font-semibold rounded-lg"
             >
               Login
             </Button>
           </form>
 
-          {/* Register Link */}
           <div className="text-center">
             <span className="text-gray-600">Don't have an account? </span>
-            <button
-              type="button"
-              className="text-purple-600 hover:text-purple-700 font-medium transition-colors duration-200"
-            >
-              Register
-            </button>
+            <Link href="/signup" className="text-purple-600 hover:text-purple-700 font-medium">
+              Sign Up
+            </Link>
           </div>
         </div>
       </div>
