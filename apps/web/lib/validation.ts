@@ -5,9 +5,10 @@ export const registrationSchema = z
     email: z.string().email("Invalid email address"),
     password: z.string().min(8, "Password must be at least 8 characters"),
     confirmPassword: z.string(),
-    completeName: z.string().min(1, "Complete name is required"),
+    firstName: z.string().min(1, "First name is required"),
+    lastName: z.string().min(1, "Last name is required"),
     address: z.string().min(1, "Address is required"),
-    userType: z.enum(["customer", "business"], {
+    role: z.enum(["customer", "business"], {
       errorMap: () => ({ message: "Please select a user type" }),
     }),
   })
