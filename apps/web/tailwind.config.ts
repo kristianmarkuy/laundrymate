@@ -60,6 +60,7 @@ const config: Config = {
           '4': 'hsl(var(--chart-4))',
           '5': 'hsl(var(--chart-5))',
         },
+        accentPink: "#FE2456",
       },
       keyframes: {
         'accordion-down': {
