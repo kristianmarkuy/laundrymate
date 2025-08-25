@@ -5,7 +5,8 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import {
   Eye, EyeOff, Mail, Key, User, MapPin, Users,
-  Loader2
+  Loader2,
+  Phone
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -97,6 +98,25 @@ export default function RegistrationPage() {
               {errors.email && (
                 <p className="text-red-500 text-sm mt-1">
                   {errors.email.message}
+                </p>
+              )}
+            </div>
+
+            <div>
+              <div className="relative">
+                <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                  <Phone className="h-5 w-5 text-gray-400" />
+                </div>
+                <Input
+                  type="text"
+                  placeholder="Mobile Number"
+                  {...register("mobileNumber", { valueAsNumber: true })}
+                  className="pl-10 h-12 bg-gray-50 border-0 focus:ring-2 focus:ring-purple-500"
+                />
+              </div>
+              {errors.mobileNumber && (
+                <p className="text-red-500 text-sm mt-1">
+                  {errors.mobileNumber.message}
                 </p>
               )}
             </div>
