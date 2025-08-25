@@ -1,0 +1,488 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { Settings, User } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { toast } from "@/hooks/use-toast";
+import { Textarea } from "@/components/ui/textarea";
+import dynamic from "next/dynamic";
+
+type UserInfo = {
+  id: string;
+  firstName: string;
+  lastName: string;
+  email: string;
+  mobileNumber?: string;
+  address?: string;
+  createdAt?: string;
+};
+const ShopMap = dynamic(() => import("@/components/ShopMap"), { ssr: false });
+
+export default function ProfilePage() {
+  const [user, setUser] = useState<UserInfo | null>(null);
+  const [activeTab, setActiveTab] = useState("profile");
+  const [isEditing, setIsEditing] = useState(false);
+  const [isShopEditing, setIsShopEditing] = useState(false);
+  const [loading, setLoading] = useState(false);
+
+  const [shopForm, setShopForm] = useState({
+    shopName: "",
+    ownerName: "",
+    address: "",
+    contactNumber: "",
+    emailAddress: "",
+    openingHours: "",
+    position: null as [number, number] | null,
+  });
+
+  useEffect(() => {
+    const loadUser = async () => {
+      const res = await fetch("/api/fetchUserInfo");
+      if (res.ok) {
+        const data = await res.json();
+        setUser(data);
+      }
+    };
+    loadUser();
+  }, []);
+
+  useEffect(() => {
+  if (!user) return;
+
+    const loadShop = async () => {
+      if (!user?.id) return;
+      const res = await fetch(`/api/shop/${user.id}`);
+      if (res.ok) {
+        const shop = await res.json();
+        setShopForm({
+          shopName: shop.name,
+          ownerName: shop.ownerName,
+          address: shop.address,
+          contactNumber: shop.shopPhone,
+          emailAddress: shop.shopEmail,
+          openingHours: shop.openingHours ?? "",
+          position: shop.latitude && shop.longitude ? [shop.latitude, shop.longitude] : null,
+        });
+      }
+    };
+    loadShop();
+  }, [user]);
+
+  const handleSave = async () => {
+    setLoading(true);
+    if (!user) return;
+    const res = await fetch("/api/updateCustomer", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(user),
+    });
+
+    if (res.ok) {
+      const updated = await res.json();
+      setUser(updated);
+      setIsEditing(false);
+      toast({
+        title: "Profile updated",
+        description: "Your account information has been updated successfully.",
+      })
+
+      setLoading(false);
+    } else {
+      const err = await res.json();
+      toast({
+        title: "Profile Update Failed",
+        description: "Your update could not be processed. Please try again.",
+        variant: "destructive",
+      })
+      setLoading(false);
+    }
+  };
+
+  const handleSaveSettings = async () => {
+    setLoading(true);
+    if (!user) return;
+
+    const res = await fetch(`/api/shop/${user.id}`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(shopForm),
+    });
+
+    if (res.ok) {
+      setLoading(false);
+      setIsShopEditing(false);
+      const updated = await res.json();
+      toast({
+        title: "Shop updated",
+        description: "Your shop details were saved successfully.",
+      });
+      setShopForm({
+        shopName: updated.name,
+        ownerName: updated.ownerName,
+        address: updated.address,
+        contactNumber: updated.shopPhone,
+        emailAddress: updated.shopEmail,
+        openingHours: updated.openingHours ?? "",
+        position: updated.latitude && updated.longitude ? [updated.latitude, updated.longitude] : null,
+      });
+    } else {
+      toast({
+        title: "Update failed",
+        description: "Could not save shop details.",
+        variant: "destructive",
+      });
+      setLoading(false);
+      setIsShopEditing(false);
+    }
+  };
+
+  const profileTabs = [
+    { id: "profile", name: "Profile Information", icon: User },
+    { id: "settings", name: "Shop Settings", icon: Settings },
+  ];
+
+  return (
+    <div className="flex min-h-screen bg-gray-50">
+      <div className="flex-1 p-8">
+        <div className="w-full">
+          <div className="mb-4">
+            <h1 className="text-3xl font-bold text-gray-900">My Profile</h1>
+          </div>
+
+          {/* Profile Card */}
+          <Card className="mb-8">
+            <CardContent className="p-6">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center space-x-4">
+                  <Avatar className="h-16 w-16">
+                    <AvatarFallback className="bg-gray-100 text-gray-600 text-xl">
+                      <User size={24} />
+                    </AvatarFallback>
+                  </Avatar>
+                  <div>
+                    <p className="text-sm text-gray-500 mb-1">Good Day,</p>
+                    <h2 className="text-xl font-semibold text-gray-900">{user?.firstName} {user?.lastName}</h2>
+                  </div>
+                </div>
+              </div>
+              <div className="border-b border-gray-200 mt-4">
+                <nav className="flex space-x-8">
+                  {profileTabs.map((tab) => (
+                    <button
+                      key={tab.id}
+                      onClick={() => setActiveTab(tab.id)}
+                      className={`flex items-center space-x-2 py-3 px-4 border-b-4 font-medium text-sm transition-colors ${
+                        activeTab === tab.id
+                          ? "border-purple-600 text-purple-600"
+                          : "border-transparent text-gray-500 hover:text-gray-700"
+                      }`}
+                    >
+                      <tab.icon size={16} />
+                      <span>{tab.name}</span>
+                    </button>
+                  ))}
+                </nav>
+              </div>
+            </CardContent>
+          </Card>
+
+
+          {activeTab === "profile" && (
+            <Card>
+              <CardHeader>
+                <div className="flex items-center justify-between">
+                  <div>
+                    <CardTitle>Profile Information</CardTitle>
+                    <p className="text-gray-600 text-sm mt-1">Manage your personal information</p>
+                  </div>
+                </div>
+              </CardHeader>
+              <CardContent className="space-y-6">
+                <div className="grid grid-cols-2 gap-6">
+                  <div>
+                    <Label htmlFor="firstName">First Name</Label>
+                    <Input
+                      id="firstName"
+                      value={user?.firstName ?? ""}
+                      className="mt-2 bg-gray-50"
+                      disabled={!isEditing}
+                      onChange={(e) =>
+                        setUser((prev) =>
+                          prev
+                            ? {
+                                ...prev,
+                                firstName: e.target.value,
+                              }
+                            : null
+                        )
+                      }
+                    />
+                  </div>
+                  <div>
+                    <Label htmlFor="lastName">Last Name</Label>
+                    <Input 
+                      id="lastName" 
+                      value={user?.lastName ?? ""} 
+                      className="mt-2 bg-gray-50" 
+                      disabled={!isEditing}
+                      onChange={(e) =>
+                        setUser((prev) =>
+                          prev
+                            ? {
+                                ...prev,
+                                lastName: e.target.value,
+                            }
+                              : null
+                        )}
+                    />
+                  </div>
+                </div>
+                
+
+                <div>
+                  <Label htmlFor="email">Email</Label>
+                  <Input id="email" defaultValue={user?.email} className="mt-2 bg-gray-50" disabled={true}/>
+                </div>
+                
+                <div>
+                  <Label htmlFor="phone">Phone Number</Label>
+                  <Input
+                    id="phone" 
+                    type="tel"
+                    value={user?.mobileNumber ?? ""} 
+                    className="mt-2 bg-gray-50" 
+                    disabled={!isEditing}
+                    onChange={(e) =>
+                      setUser((prev) =>
+                        prev
+                          ? {
+                              ...prev,
+                              mobileNumber: e.target.value === "" ? undefined : e.target.value,
+                            }
+                          : null
+                      )
+                    }
+                  />
+                </div>
+
+                <div>
+                  <Label htmlFor="addressName">Address</Label>
+                  <Input 
+                    id="addressName"
+                    placeholder="e.g., Purok, Street, Barangay" 
+                    value={user?.address ?? ""} 
+                    className="mt-2 bg-gray-50" 
+                    disabled={!isEditing}
+                    onChange={(e) =>
+                      setUser((prev) =>
+                        prev
+                          ? {
+                              ...prev,
+                              address: e.target.value,
+                            }
+                          : null
+                      )
+                    }
+                  />
+                </div>
+              </CardContent>
+              <div className="p-6 border-t flex justify-end">
+                { isEditing && (
+                    <Button 
+                      onClick={() => setIsEditing(!isEditing)}
+                      className="bg-accentPink text-white px-8 py-2 rounded-lg font-medium transition-colors mr-4"
+                    >
+                      Cancel
+                    </Button>
+                  )
+                }
+
+                {isEditing ? (
+                  <Button
+                    disabled={loading}
+                    onClick={handleSave}
+                    className="bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 text-white px-8 py-2 rounded-lg font-medium transition-colors"
+                  >
+                   {loading ? " Saving..." : "Save Changes"}
+                  </Button>
+                ) : (
+                  <Button 
+                    onClick={() => setIsEditing(!isEditing)}
+                    className="bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 text-white px-8 py-2 rounded-lg font-medium transition-colors"
+                  >
+                    Update Info
+                  </Button>
+                )}
+              </div>
+            </Card>
+          )}
+
+          {activeTab === "settings" && (
+            <Card>
+              <CardHeader>
+                <CardTitle>Shop Settings</CardTitle>
+                <p className="text-gray-600 text-sm mt-1">Manage your shop settings</p>
+              </CardHeader>
+              <CardContent className="space-y-8">
+                <div className="space-y-6">
+                  {/* Shop Name */}
+                  <div className="space-y-2">
+                    <Label htmlFor="shopName" className="text-sm font-medium text-gray-700">
+                      Shop Name
+                    </Label>
+                    <Input
+                      disabled={!isShopEditing}
+                      id="shopName"
+                      placeholder="e.g. LaundryMate"
+                      value={shopForm.shopName}
+                        onChange={(e) =>
+                          setShopForm({ ...shopForm, shopName: e.target.value })
+                        }
+                      className="w-full"
+                    />
+                  </div>
+
+                  {/* Owner's Name */}
+                  <div className="space-y-2">
+                    <Label htmlFor="ownerName" className="text-sm font-medium text-gray-700">
+                      Owner's Name
+                    </Label>
+                    <Input
+                      disabled={!isShopEditing}
+                      id="ownerName"
+                      placeholder="e.g. Juan Dela Cruz"
+                      value={shopForm.ownerName}
+                      onChange={(e) => 
+                        setShopForm({ ...shopForm, ownerName: e.target.value })}
+                      className="w-full"
+                    />
+                  </div>
+
+                  {/* Address */}
+                  <div className="space-y-2">
+                    <Label htmlFor="address" className="text-sm font-medium text-gray-700">
+                      Address
+                    </Label>
+                    <Textarea
+                      disabled={!isShopEditing}
+                      id="address"
+                      placeholder="Shop address here"
+                      value={shopForm.address}
+                      onChange={(e) => 
+                        setShopForm({ ...shopForm, address: e.target.value })
+                      }
+                      className="w-full min-h-[80px]"
+                    />
+                  </div>
+
+                  {/* Contact Number */}
+                  <div className="space-y-2">
+                    <Label htmlFor="contactNumber" className="text-sm font-medium text-gray-700">
+                      Contact Number
+                    </Label>
+                    <Input
+                      disabled={!isShopEditing}
+                      id="contactNumber"
+                      placeholder="e.g. 0917-123-4567"
+                      value={shopForm.contactNumber}
+                      onChange={(e) => 
+                        setShopForm({ ...shopForm, contactNumber: e.target.value })
+                      }
+                      className="w-full"
+                    />
+                  </div>
+
+                  {/* Email Address */}
+                  <div className="space-y-2">
+                    <Label htmlFor="emailAddress" className="text-sm font-medium text-gray-700">
+                      Email Address
+                    </Label>
+                    <Input
+                      disabled={!isShopEditing}
+                      id="emailAddress"
+                      type="email"
+                      placeholder="e.g. test@gmail.com"
+                      value={shopForm.emailAddress}
+                      onChange={(e) =>
+                        setShopForm({ ...shopForm, emailAddress: e.target.value })
+                      }
+                      className="w-full"
+                    />
+                  </div>
+
+                  {/* Opening Hours */}
+                  <div className="space-y-2">
+                    <Label htmlFor="openingHours" className="text-sm font-medium text-gray-700">
+                      Opening Hours
+                    </Label>
+                    <Input
+                      disabled={!isShopEditing}
+                      id="openingHours"
+                      placeholder="e.g. Mon-Sat, 8am-7pm"
+                      value={shopForm.openingHours}
+                      onChange={(e) => 
+                        setShopForm({ ...shopForm, openingHours: e.target.value })
+                      }
+                      className="w-full"
+                    />
+                  </div>
+
+                  {/* Shop Location (Google Maps) */}
+                  <div className="space-y-2">
+                    <Label className="text-sm font-medium text-gray-700">
+                      Shop Location
+                    </Label>
+                    <div className="w-full h-80 bg-gray-100 rounded-lg border border-gray-200 flex items-center justify-center relative overflow-hidden">
+                      {/* MAP HERE */}
+                      <div className="w-full h-80 rounded-lg overflow-hidden border border-gray-200">
+                          <ShopMap
+                            position={shopForm.position}
+                            setPosition={(pos) => setShopForm({ ...shopForm, position: pos })}
+                            editable={isShopEditing}
+                          />
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Save Button */}
+                  <div className="justify-end flex">
+                      { isShopEditing && (
+                          <Button 
+                            onClick={() => setIsShopEditing(!isShopEditing)}
+                            className="bg-accentPink text-white px-8 py-2 rounded-lg font-medium transition-colors mr-4"
+                          >
+                            Cancel
+                          </Button>
+                        )
+                      }
+
+                      {isShopEditing ? (
+                        <Button
+                          disabled={loading}
+                          onClick={handleSaveSettings}
+                          className="bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 text-white px-8 py-2 rounded-lg font-medium transition-colors"
+                        >
+                        {loading ? " Saving..." : "Save Changes"}
+                        </Button>
+                      ) : (
+                        <Button 
+                          onClick={() => setIsShopEditing(!isShopEditing)}
+                          className="bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 text-white px-8 py-2 rounded-lg font-medium transition-colors"
+                        >
+                          Update Shop
+                        </Button>
+                      )}
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
