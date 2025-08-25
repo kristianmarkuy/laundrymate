@@ -20,10 +20,15 @@ export async function middleware(req: NextRequest) {
 
   // --- Role protection ---
   if (pathname.startsWith("/customer") && token?.role !== "customer") {
-    return new NextResponse("Forbidden", { status: 403 });
+    const url = req.nextUrl.clone();
+    url.pathname = token?.role === "business" ? "/owner/profile" : "/login";
+    return NextResponse.redirect(url);
   }
+
   if (pathname.startsWith("/owner") && token?.role !== "business") {
-    return new NextResponse("Forbidden", { status: 403 });
+    const url = req.nextUrl.clone();
+    url.pathname = token?.role === "customer" ? "/customer/profile" : "/login";
+    return NextResponse.redirect(url);
   }
 
   return NextResponse.next();
