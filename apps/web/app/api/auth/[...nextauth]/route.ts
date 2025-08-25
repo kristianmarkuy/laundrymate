@@ -51,7 +51,7 @@ export const authOptions: NextAuthOptions = {
         return {
           id: user.id,
           email: user.email,
-          role: user.role, // 👈 important
+          role: user.role,
           firstName: user.firstName,
           lastName: user.lastName,
         };
@@ -67,8 +67,9 @@ export const authOptions: NextAuthOptions = {
 
   callbacks: {
     async jwt({ token, user }) {
-      // When user logs in, persist role into JWT
       if (user) {
+        // always overwrite on fresh login
+        token.id = user.id;
         token.role = user.role;
         token.firstName = user.firstName;
         token.lastName = user.lastName;
