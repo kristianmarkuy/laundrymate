@@ -1,7 +1,7 @@
 'use client';
 
 import { usePathname, useRouter } from 'next/navigation';
-import { ShoppingBag, Package, User, Bell, Home, LogOut } from 'lucide-react';
+import { ShoppingBag, Package, User, Bell, Home, LogOut, LayoutDashboard, ShirtIcon } from 'lucide-react';
 import { signOut, useSession } from 'next-auth/react';
 
 export default function SideNAv() {
@@ -11,24 +11,24 @@ export default function SideNAv() {
 
   // Define nav items for each role
   const customerNav = [
-    { name: "Shops", icon: ShoppingBag, href: "/customer/shops" },
+    { name: "Shops", icon: ShirtIcon, href: "/customer/shops" },
     { name: "My Orders", icon: Package, href: "/customer/orders" },
     { name: "Profile", icon: User, href: "/customer/profile" },
-    { name: "Notifications", icon: Bell, href: "/customer/notifications" },
+    // { name: "Notifications", icon: Bell, href: "/customer/notifications" },
   ];
 
   const ownerNav = [
-    { name: "Dashboard", icon: Home, href: "/owner/profile" },
+    { name: "Dashboard", icon: LayoutDashboard, href: "/owner/dashboard" },
+    { name: "Bookings", icon: ShoppingBag, href: "/owner/shops" },
+    { name: "Services", icon: Package, href: "/owner/orders" },
     { name: "Profile", icon: User, href: "/owner/profile" },
-    { name: "My Shops", icon: User, href: "/owner/profile" },
-    { name: "Orders", icon: Package, href: "/owner/orders" },
   ];
 
   const navigationItems = session?.user.role === "business" ? ownerNav : customerNav;
 
   return (
     <div className="w-64 bg-white shadow-sm">
-      <div className="p-6">
+      <div className="p-6 border-b">
         <h1 className="text-2xl font-bold bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 bg-clip-text text-transparent">Laundry Mate</h1>
       </div>
       
