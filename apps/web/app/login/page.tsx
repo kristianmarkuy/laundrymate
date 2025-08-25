@@ -59,6 +59,7 @@ export default function LoginPage() {
       }
     } else {
       // grab latest session
+      await fetch("/api/auth/session?update");
       const updatedSession = await fetch("/api/auth/session").then(r => r.json());
 
       const role = updatedSession?.user?.role;
