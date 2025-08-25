@@ -19,9 +19,34 @@ model User {
   firstName String
   lastName  String
   email     String   @unique
+  mobileNumber String?    @unique
   password  String
   address   String?
   role      String   // "customer" | "business"
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+  laundryShop  LaundryShop?
+}
+
+model LaundryShop {
+  id          String    @id @default(cuid())
+  name        String
+  ownerName    String
+  description String?
+  address     String
+  shopEmail   String    @unique
+  shopPhone   String    @unique
+  openingHours String?
+  latitude    Float?
+  longitude   Float?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  // Relation
+  ownerId     String   @unique
+  owner       User     @relation(fields: [ownerId], references: [id])
+
+  // services    Service[]
+  // orders      Order[]
+  // ratings     Rating[]
 }
