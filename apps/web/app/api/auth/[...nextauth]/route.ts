@@ -1,7 +1,10 @@
+export const dynamic = "force-dynamic";
+
 import bcrypt from "bcryptjs";
 import NextAuth, { type NextAuthOptions, type User } from "next-auth";
 import CredentialsProvider from "next-auth/providers/credentials";
 import { prisma } from "@/lib/prisma"; // adjust path
+
 
 declare module "next-auth" {
   interface User {
