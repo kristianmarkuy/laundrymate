@@ -443,7 +443,7 @@ export default function ProfilePage() {
                             position={shopForm.position}
                             setPosition={(pos) => setShopForm({ ...shopForm, position: pos })}
                             editable={isShopEditing}
-                          />
+                            shops={[]}                          />
                       </div>
                     </div>
                   </div>
