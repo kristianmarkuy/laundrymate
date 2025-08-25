@@ -94,7 +94,6 @@ export default function ProfilePage() {
                     <CardTitle>Profile Information</CardTitle>
                     <p className="text-gray-600 text-sm mt-1">Manage your personal information</p>
                   </div>
-                  <Button variant="outline" size="sm">Edit</Button>
                 </div>
               </CardHeader>
               <CardContent className="space-y-6">
