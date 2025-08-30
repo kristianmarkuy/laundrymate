@@ -55,6 +55,7 @@ export default function RegistrationPage() {
       } else {
         const { error } = await res.json();
         console.error(error);
+        setLoading(false);
         setError(error.message);
       }
     } catch (err) {
