@@ -19,8 +19,8 @@ export default function SideNAv() {
 
   const ownerNav = [
     { name: "Dashboard", icon: LayoutDashboard, href: "/owner/dashboard" },
-    { name: "Bookings", icon: ShoppingBag, href: "/owner/shops" },
-    { name: "Services", icon: Package, href: "/owner/orders" },
+    { name: "Bookings", icon: ShoppingBag, href: "/owner/bookings" },
+    { name: "Services", icon: Package, href: "/owner/services" },
     { name: "Profile", icon: User, href: "/owner/profile" },
   ];
 
