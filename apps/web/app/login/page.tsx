@@ -10,6 +10,7 @@ import HeroImage from "@/public/images/hero.png";
 import Link from "next/link";
 import { signIn, useSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
+import { useQueryClient } from "@tanstack/react-query";
 
 export default function LoginPage() {
   const [showPassword, setShowPassword] = useState(false);
@@ -19,11 +20,12 @@ export default function LoginPage() {
   const [loading, setLoading] = useState(false);
   const { data: session } = useSession();
   const router = useRouter();
+  const queryClient = useQueryClient();
 
   useEffect(() => {
     if (session?.user) {
-      if (session.user.role === 'owner') router.replace('/owner/profile');
-      else router.replace('/customer/profile');
+      if (session.user.role === 'owner') router.replace('/owner/dashboard');
+      else router.replace('/customer/shops');
     }
   }, [session, router]);
 
@@ -62,13 +64,21 @@ export default function LoginPage() {
       await fetch("/api/auth/session?update");
       const updatedSession = await fetch("/api/auth/session").then(r => r.json());
 
-      const role = updatedSession?.user?.role;
+      await queryClient.invalidateQueries({ queryKey: ["userInfo"] });
+
+      // Optionally: refetch immediately
+      const updatedUser: any = await queryClient.fetchQuery({
+        queryKey: ["userInfo"],
+        queryFn: () => fetch("/api/fetchUserInfo").then(r => r.json()),
+      });
+
+      const role = updatedUser?.role;
       if (role === "business") {
-        router.push("/owner/profile");
+        router.push("/owner/shops");
       } else if (role === "customer") {
-        router.push("/customer/profile");
+        router.push("/customer/dashboard");
       } else {
-        router.push("/"); // fallback
+        router.push("/");
       }
     }
   };
