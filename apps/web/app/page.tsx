@@ -8,9 +8,9 @@ export default async function Home() {
   if (!session) return redirect("/login");
 
   if (session.user.role === "business") {
-    return redirect("/owner/profile");
+    return redirect("/owner/dashboard");
   } else if (session.user.role === "customer") {
-    return redirect("/customer/profile");
+    return redirect("/customer/shops");
   } else {
     return redirect("/login");
   }
