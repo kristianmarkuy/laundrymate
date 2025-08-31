@@ -17,6 +17,7 @@ export async function GET() {
       mobileNumber: true,
       address: true,
       createdAt: true,
+      laundryShop: true
     },
   });
 
