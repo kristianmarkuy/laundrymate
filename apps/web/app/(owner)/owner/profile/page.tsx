@@ -40,24 +40,15 @@ export default function ProfilePage() {
   });
 
   useEffect(() => {
-    const loadUser = async () => {
+    const loadUserAndShop = async () => {
       const res = await fetch("/api/fetchUserInfo");
-      if (res.ok) {
-        const data = await res.json();
-        setUser(data);
-      }
-    };
-    loadUser();
-  }, []);
+      if (!res.ok) return;
 
-  useEffect(() => {
-  if (!user) return;
+      const data = await res.json();
+      setUser(data);
 
-    const loadShop = async () => {
-      if (!user?.id) return;
-      const res = await fetch(`/api/shop/${user.id}`);
-      if (res.ok) {
-        const shop = await res.json();
+      const shop = data.laundryShop;
+      if (shop) {
         setShopForm({
           shopName: shop.name,
           ownerName: shop.ownerName,
@@ -65,12 +56,17 @@ export default function ProfilePage() {
           contactNumber: shop.shopPhone,
           emailAddress: shop.shopEmail,
           openingHours: shop.openingHours ?? "",
-          position: shop.latitude && shop.longitude ? [shop.latitude, shop.longitude] : null,
+          position:
+            shop.latitude && shop.longitude
+              ? [shop.latitude, shop.longitude]
+              : null,
         });
       }
     };
-    loadShop();
-  }, [user]);
+
+    loadUserAndShop();
+  }, []);
+
 
   const handleSave = async () => {
     setLoading(true);
