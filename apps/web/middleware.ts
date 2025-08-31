@@ -9,7 +9,7 @@ export async function middleware(req: NextRequest) {
   // --- Block access to login/signup for logged-in users ---
   if (token && (pathname === "/login" || pathname === "/signup")) {
     const url = req.nextUrl.clone();
-    url.pathname = token.role === "business" ? "/owner/profile" : "/customer/profile";
+    url.pathname = token.role === "business" ? "/owner/dashboard" : "/customer/shops";
     return NextResponse.redirect(url);
   }
 
@@ -21,13 +21,13 @@ export async function middleware(req: NextRequest) {
   // --- Role protection ---
   if (pathname.startsWith("/customer") && token?.role !== "customer") {
     const url = req.nextUrl.clone();
-    url.pathname = token?.role === "business" ? "/owner/profile" : "/login";
+    url.pathname = token?.role === "business" ? "/owner/dashboard" : "/login";
     return NextResponse.redirect(url);
   }
 
   if (pathname.startsWith("/owner") && token?.role !== "business") {
     const url = req.nextUrl.clone();
-    url.pathname = token?.role === "customer" ? "/customer/profile" : "/login";
+    url.pathname = token?.role === "customer" ? "/customer/shops" : "/login";
     return NextResponse.redirect(url);
   }
 
