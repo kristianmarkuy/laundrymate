@@ -56,6 +56,10 @@ export default function ProfilePage() {
     } else {
       const err = await res.json();
       alert("Update failed: " + err.error);
+      toast({
+        title: "Update Error",
+        description: err.error + "Please Try Again.",
+      })
       setLoading(false);
     }
   };
