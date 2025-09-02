@@ -111,7 +111,7 @@ export default function ShopPage() {
           <div className="sticky top-6 bg-white p-6 shadow-lg rounded-lg">
             <h3 className="text-xl font-semibold text-gray-900 mb-4">Book a Service</h3>
             <p className="text-gray-600 text-sm mb-6 leading-relaxed">
-              Ready to order? Choose your services and schedule a pickup or drop-off.
+              Ready to order? Choose your services now!
             </p>
             <Link href={`/customer/shops/${shop.id}/bookings`} passHref className="flex-1">
               <Button className="w-full bg-purple-600 hover:bg-purple-700 text-white py-3 text-base font-medium transition-colors duration-200">
