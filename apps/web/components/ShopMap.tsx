@@ -4,6 +4,9 @@ import { MapContainer, TileLayer, Marker, useMapEvents, Popup } from "react-leaf
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import { useEffect, useState } from "react";
+import ServiceCard from "./ServiceCard";
+import Image from "next/image";
+import PlaceHolderImg from "@/public/images/jumbo-placeholder.jpg"
 
 const customIcon = L.icon({
   iconUrl: "/images/map-pin.png",   // your uploaded image
@@ -12,11 +15,22 @@ const customIcon = L.icon({
   popupAnchor: [0, -32],
 });
 
+type Service = {
+  id: string;
+  name: string;
+  category: string;
+  price: number;
+  unit: string;
+}
+
 type Shop = {
   id: string;
   name: string;
   latitude: number;
   longitude: number;
+  address: string;
+  openingHours: string;
+  services: Service[];
 };
 
 export default function ShopMap({
@@ -28,7 +42,7 @@ export default function ShopMap({
   position: [number, number] | null;
   setPosition: (pos: [number, number]) => void;
   editable: boolean;
-  shops: Shop[]; // all shops to display
+  shops: Shop[];
 }) {
   const [mounted, setMounted] = useState(false);
 
@@ -64,11 +78,11 @@ export default function ShopMap({
           position={[shop.latitude, shop.longitude]}
           icon={customIcon}
         >
-          <Popup>
+          <Popup className="m-0 p-0" closeButton={false} >
             <div>
-              <strong>{shop.name}</strong>
-              <br />
-              {shop.latitude.toFixed(5)}, {shop.longitude.toFixed(5)}
+              <Image src={PlaceHolderImg} alt="laundry-mate" className="relative rounded-lg mb-4 mt-4"/>
+              <ServiceCard title={shop.name} address={shop.address} hours={shop.openingHours} services={shop.services} id={shop.id} />
+              {/* {shop.latitude.toFixed(5)}, {shop.longitude.toFixed(5)} */}
             </div>
           </Popup>
         </Marker>
