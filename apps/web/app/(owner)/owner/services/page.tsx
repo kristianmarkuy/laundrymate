@@ -2,7 +2,8 @@
 
 import React, { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { Shirt, Bed, Home, Edit, Trash2, Plus } from "lucide-react";
+import { Shirt, Bed, Home, Edit, Trash2, Plus, Sofa } from "lucide-react";
+import Loader from "@/components/Loader";
 
 interface Service {
   id: string | number;
@@ -114,10 +115,12 @@ export default function LaundryServices() {
   const categoryIcons: any = {
     Clothing: <Shirt className="w-6 h-6 text-blue-700" />,
     Beddings: <Bed className="w-6 h-6 text-green-700" />,
-    Household: <Home className="w-6 h-6 text-purple-700" />,
+    Textiles: <Sofa className="w-6 h-6 text-purple-700" />,
   };
 
-  if (isLoading) return <p>Loading services...</p>;
+  if (isLoading) {
+    return <Loader />;
+  }
 
   return (
 <div className="p-8 mx-auto bg-gray-50 min-h-screen">
@@ -265,7 +268,7 @@ export default function LaundryServices() {
           >
             <option value="Clothing">Clothing</option>
             <option value="Beddings">Beddings</option>
-            <option value="Household">Household</option>
+            <option value="Textiles">Textiles</option>
           </select>
           {/* Custom arrow */}
           <div className="absolute inset-y-0 right-3 flex items-center pointer-events-none">
