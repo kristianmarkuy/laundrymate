@@ -11,6 +11,7 @@ interface Service {
   category: string;
   price: number;
   unit: string;
+  description: string
   shopId: string;
   createdAt?: string;
   updatedAt?: string;
@@ -43,6 +44,7 @@ export default function LaundryServices() {
     category: "Clothing",
     price: "",
     unit: "",
+    description: ""
   });
   const [showForm, setShowForm] = useState(false);
   const [editingId, setEditingId] = useState<string | number | null>(null);
@@ -250,6 +252,19 @@ export default function LaundryServices() {
           placeholder="per kg, per piece..."
           value={formData.unit}
           onChange={(e) => setFormData({ ...formData, unit: e.target.value })}
+          className="w-full p-2 border rounded-lg focus:ring-2 focus:ring-blue-400"
+        />
+      </div>
+
+      <div>
+        <label className="block text-sm font-medium text-gray-600 mb-1">
+          Description
+        </label>
+        <input
+          type="text"
+          placeholder="Service description"
+          value={formData.description}
+          onChange={(e) => setFormData({ ...formData, description: e.target.value })}
           className="w-full p-2 border rounded-lg focus:ring-2 focus:ring-blue-400"
         />
       </div>
