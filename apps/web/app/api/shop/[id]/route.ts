@@ -5,7 +5,8 @@ import { prisma } from "@/lib/prisma";
 export async function GET(req: Request, { params }: { params: { id: string } }) {
   try {
     const shop = await prisma.laundryShop.findUnique({
-      where: { ownerId: params.id },
+      where: { id: params.id },
+      include: { services: true },
     });
     if (!shop) {
       return NextResponse.json({ error: "Shop not found" }, { status: 404 });
