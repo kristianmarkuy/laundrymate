@@ -61,7 +61,9 @@ export default function ShopMap({
     return position ? <Marker position={position} icon={customIcon} /> : null;
   }
 
-  if (!mounted) return null;
+  const validShops = shops.filter((shop) => shop.name?.trim());
+
+  if (!mounted || validShops.length === 0) return null;
 
   return (
     <MapContainer
@@ -72,7 +74,7 @@ export default function ShopMap({
       <TileLayer url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" />
 
       {/* Show all shops */}
-      {shops.map((shop) => (
+      {validShops.map((shop) => (
         <Marker
           key={shop.id}
           position={[shop.latitude, shop.longitude]}
