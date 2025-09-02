@@ -26,6 +26,8 @@ model User {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
   laundryShop  LaundryShop?
+
+  Booking Booking[]
 }
 
 model LaundryShop {
@@ -46,7 +48,52 @@ model LaundryShop {
   ownerId     String   @unique
   owner       User     @relation(fields: [ownerId], references: [id])
 
-  // services    Service[]
+  services    Service[]
   // orders      Order[]
   // ratings     Rating[]
+
+  Booking Booking[]
+}
+
+model Service {
+  id          String      @id @default(cuid())
+  name        String
+  category    String
+  price       Float
+  unit        String      // e.g. "kg", "piece", "set"
+  description String?
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+
+  // relation to laundry shop
+  shopId      String
+  shop        LaundryShop @relation(fields: [shopId], references: [id])
+
+  BookingService BookingService[]
+}
+
+model Booking {
+  id             String           @id @default(cuid())
+  shopId         String
+  customerId     String
+  instructions   String?
+  total          Float
+  status         String           @default("PENDING") // PENDING | IN_PROGRESS | READY | COMPLETED | CANCELLED
+  createdAt      DateTime         @default(now())
+  updatedAt      DateTime         @updatedAt
+  
+  shop           LaundryShop      @relation(fields: [shopId], references: [id])
+  customer       User             @relation(fields: [customerId], references: [id])
+  bookingServices BookingService[]
+}
+
+model BookingService {
+  id        String   @id @default(cuid())
+  bookingId String
+  serviceId String
+  quantity  Int
+  price     Float
+
+  booking   Booking  @relation(fields: [bookingId], references: [id])
+  service   Service  @relation(fields: [serviceId], references: [id])
 }
