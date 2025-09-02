@@ -14,6 +14,7 @@ export async function GET() {
             mobileNumber: true,
           },
         },
+        services: true,
       },
     });
 
