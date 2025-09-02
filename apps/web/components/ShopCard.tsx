@@ -2,26 +2,33 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Star, MapPin, Clock } from "lucide-react";
 import Image from "next/image";
+import placeholderImage from "@/public/images/jumbo-placeholder.jpg"
+import Link from "next/link";
 
+
+interface Service {
+  id: string;
+  name: string;
+}
 interface ShopCardProps {
   shop: {
+    id: string;
     name: string;
     image: string;
     rating: number;
     reviews: number;
     address: string;
     openingHours: string;
-    services: string[];
+    services: Service[];
   };
 }
 
-const placeholderImage = "https://images.pexels.com/photos/5591581/pexels-photo-5591581.jpeg?auto=compress&cs=tinysrgb&w=400"
-
 const ShopCard: React.FC<ShopCardProps> = ({ shop }) => {
+  if (!shop.name) return null
   return (
     <Card className="overflow-hidden hover:shadow-lg transition-shadow duration-300">
       <div className="relative">
-        <img 
+        <Image 
           src={shop.image ? shop.image : placeholderImage} 
           alt={shop.name}
           className="w-full h-48 object-cover"
@@ -41,12 +48,12 @@ const ShopCard: React.FC<ShopCardProps> = ({ shop }) => {
         </div>
         
         <div className="flex items-start space-x-2 mb-2">
-          <MapPin className="h-4 w-4 text-gray-400 mt-0.5 flex-shrink-0" />
+          <MapPin className="h-4 w-4 text-blue-600 mt-0.5 flex-shrink-0" />
           <p className="text-sm text-gray-600">{shop?.address}</p>
         </div>
         
         <div className="flex items-center space-x-2 mb-4">
-          <Clock className="h-4 w-4 text-gray-400" />
+          <Clock className="h-4 w-4 text-green-600" />
           <p className="text-sm text-gray-600">{shop?.openingHours}</p>
         </div>
         
@@ -54,27 +61,31 @@ const ShopCard: React.FC<ShopCardProps> = ({ shop }) => {
           {shop.services?.map((service, index) => (
             <span 
               key={index}
-              className="text-xs px-2 py-1 bg-gray-100 text-gray-700 rounded-full"
+              className="text-xs px-2 py-1 bg-gray-100 text-gray-700 rounded-sm font-semibold"
             >
-              {service}
+              {service.name}
             </span>
           ))}
         </div>
         
         <div className="flex items-center justify-between">
-          <Button 
-            variant="outline" 
-            size="sm"
-            className="text-gray-600 border-gray-300 hover:bg-gray-50"
-          >
-            View Services
-          </Button>
-          <Button 
-            size="sm"
-            className="bg-purple-600 hover:bg-purple-700 text-white"
-          >
-            Book Now
-          </Button>
+          <Link href={`/customer/shops/${shop.id}`} passHref>
+            <Button 
+              variant="outline" 
+              size="sm"
+              className="text-gray-600 border-gray-300 hover:bg-gray-50"
+            >
+              View Services
+            </Button>
+          </Link>
+          <Link href={`/customer/shops/${shop.id}/bookings`} passHref>
+            <Button 
+              size="sm"
+              className="bg-purple-600 hover:bg-purple-700 text-white"
+              >
+              Book Now
+            </Button>
+            </Link>
         </div>
       </CardContent>
     </Card>
