@@ -16,7 +16,7 @@ export async function POST(req: Request) {
       );
     }
 
-    const { email, password, firstName, lastName, address, role } = parsed.data;
+    const { email, password, firstName, lastName, address, role, mobileNumber } = parsed.data;
 
     // Check if user already exists
     const existingUser = await prisma.user.findUnique({
@@ -39,6 +39,7 @@ export async function POST(req: Request) {
         password: hashedPassword,
         firstName,
         lastName,
+        mobileNumber,
         address,
         role,
       },
