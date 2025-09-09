@@ -14,9 +14,7 @@ interface ShopCardProps {
   shop: {
     id: string;
     name: string;
-    image: string;
-    rating: number;
-    reviews: number;
+    image?: string;
     address: string;
     openingHours: string;
     services: Service[];
@@ -43,7 +41,7 @@ const ShopCard: React.FC<ShopCardProps> = ({ shop }) => {
           <div className="flex items-center space-x-1">
             {/* <Star className="h-4 w-4 fill-yellow-400 text-yellow-400" /> */}
             {/* <span className="text-sm font-medium text-gray-900">{shop?.rating}</span> */}
-            <span className="text-sm text-gray-500">{shop?.reviews}</span>
+            {/* <span className="text-sm text-gray-500">{shop?.reviews}</span> */}
           </div>
         </div>
         
