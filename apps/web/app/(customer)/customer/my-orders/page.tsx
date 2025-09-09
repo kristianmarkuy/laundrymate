@@ -39,7 +39,7 @@ const statusColors: Record<string, string> = {
   PENDING: "bg-yellow-100 text-yellow-700",
   ACCEPTED: "bg-blue-100 text-blue-700",
   PROCESSING: "bg-purple-100 text-purple-700",
-  PICKUP: "bg-orange-100 text-orange-700",
+  READY: "bg-orange-100 text-orange-700",
   COMPLETED: "bg-green-100 text-green-700",
   CANCELLED: "bg-red-100 text-red-700",
 };
@@ -95,7 +95,7 @@ export default function OrdersPage() {
               My Orders
             </h1>
             <p className="text-gray-600">
-              Track and manage your laundry ORDERS
+              Track and manage your laundry orders
             </p>
           </div>
 
