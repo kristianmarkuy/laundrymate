@@ -32,9 +32,18 @@ export async function POST(req: NextRequest) {
     const body = await req.json();
     const { name, category, price, unit, shopId } = body;
 
-    if (!name || !category || !price || !unit || !shopId) {
+    if (!name || !category || !price || !unit) {
       return NextResponse.json(
         { error: "Missing required fields" },
+        { status: 400 }
+      );
+    }
+
+    if (!shopId) {
+      return NextResponse.json(
+        {
+          error: "Please update shop info first in your Profile Page.",
+        },
         { status: 400 }
       );
     }
