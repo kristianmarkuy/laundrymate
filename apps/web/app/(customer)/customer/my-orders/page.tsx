@@ -95,7 +95,7 @@ export default function OrdersPage() {
               My Orders
             </h1>
             <p className="text-gray-600">
-              Track and manage your laundry orders
+              Track and manage your laundry ORDERS
             </p>
           </div>
 
