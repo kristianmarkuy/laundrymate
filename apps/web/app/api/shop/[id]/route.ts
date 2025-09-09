@@ -27,35 +27,27 @@ export async function PUT(req: Request, { params }: { params: { id: string } }) 
       where: { ownerId: params.id },
     });
 
+    const shopData = {
+      name: data.shopName,
+      ownerName: data.ownerName,
+      address: data.address,
+      shopEmail: data.emailAddress,
+      shopPhone: data.contactNumber,
+      openingHours: data.openingHours,
+      latitude: data.position?.[0] ?? null,
+      longitude: data.position?.[1] ?? null,
+    };
+
     if (shop) {
       // Update existing shop
       shop = await prisma.laundryShop.update({
         where: { ownerId: params.id },
-        data: {
-          name: data.shopName,
-          ownerName: data.ownerName,
-          address: data.address,
-          shopEmail: data.emailAddress,
-          shopPhone: data.contactNumber,
-          openingHours: data.openingHours,
-          latitude: data.position?.[0] ?? null,
-          longitude: data.position?.[1] ?? null,
-        },
+        data: shopData,
       });
     } else {
       // Create new shop if it doesn't exist
       shop = await prisma.laundryShop.create({
-        data: {
-          ownerId: params.id,
-          name: data.shopName,
-          ownerName: data.ownerName,
-          address: data.address,
-          shopEmail: data.emailAddress,
-          shopPhone: data.contactNumber,
-          openingHours: data.openingHours,
-          latitude: data.position?.[0] ?? null,
-          longitude: data.position?.[1] ?? null,
-        },
+        data: { ownerId: params.id, ...shopData },
       });
     }
 
