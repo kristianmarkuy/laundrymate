@@ -4,6 +4,9 @@ import React, { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Shirt, Bed, Home, Edit, Trash2, Plus, Sofa } from "lucide-react";
 import Loader from "@/components/Loader";
+import { toast } from "@/hooks/use-toast";
+import { Button } from "@/components/ui/button";
+import Link from "next/link";
 
 interface Service {
   id: string | number;
@@ -70,10 +73,32 @@ export default function LaundryServices() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ ...newService, shopId: user?.laundryShop?.id }),
       });
-      return res.json();
+
+      const data = await res.json();
+
+      if (!res.ok) {
+        throw new Error(data?.error || "Failed to add service");
+      }
+
+      return data;
     },
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["services", user?.laundryShop?.id] }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({
+        queryKey: ["services", user?.laundryShop?.id],
+      });
+      toast({
+        title: "Service added successfully",
+      });
+    },
+    onError: (err: any) => {
+      toast({
+        variant: "destructive",
+        title: "Adding Service Failed",
+        description: err.message,
+      });
+    },
   });
+
 
   const editService = useMutation({
     mutationFn: async ({ id, updates }: { id: string | number; updates: Partial<Service> }) => {
@@ -109,7 +134,7 @@ export default function LaundryServices() {
       addService.mutate({ ...formData, price: Number(formData.price) });
     }
 
-    setFormData({ name: "", category: "Clothing", price: "", unit: "" });
+    setFormData({ name: "", category: "Clothing", price: "", unit: "", description: "" });
     setEditingId(null);
     setShowForm(false);
   };
@@ -122,6 +147,28 @@ export default function LaundryServices() {
 
   if (isLoading) {
     return <Loader />;
+  }
+
+  if (!user?.laundryShop?.id) {
+    return (
+      <div className="flex h-screen w-full items-center justify-center">
+        <div className="rounded-2xl bg-white shadow-lg p-8 text-center max-w-md">
+          <h2 className="text-2xl font-semibold mb-4 text-gray-800">
+            No Shop Found
+          </h2>
+          <p className="text-gray-600 mb-6">
+            Please update your shop details in your profile before adding services.
+          </p>
+          <Link
+            href="/owner/profile"
+          >
+            <Button className="bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 text-white px-8 py-2 rounded-lg font-medium transition-colors">
+              Go to Profile
+            </Button>
+          </Link>
+        </div>
+      </div>
+    );
   }
 
   return (
