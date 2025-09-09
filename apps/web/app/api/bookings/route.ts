@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "../auth/[...nextauth]/route";
 import { prisma } from "@/lib/prisma";
+import { generateBookingNumber } from "@/lib/utils";
 
 export async function POST(req: Request) {
   try {
@@ -14,14 +15,17 @@ export async function POST(req: Request) {
     const { shopId, services, instructions, total } = body;
 
     const userInfo = await prisma.user.findUnique({
-        where: {email: session.user.email}
-    })
+      where: { email: session.user.email },
+    });
     if (!userInfo) {
-    return NextResponse.json({ error: "User Not Found" }, { status: 404 });
+      return NextResponse.json({ error: "User Not Found" }, { status: 404 });
     }
+
+    const bookingNumber = await generateBookingNumber();
 
     const booking = await prisma.booking.create({
       data: {
+        bookingNumber,
         shopId,
         customerId: userInfo.id,
         instructions,
@@ -43,7 +47,10 @@ export async function POST(req: Request) {
     return NextResponse.json(booking);
   } catch (error) {
     console.error("Booking error:", error);
-    return NextResponse.json({ error: "Failed to create booking" }, { status: 500 });
+    return NextResponse.json(
+      { error: "Failed to create booking" },
+      { status: 500 }
+    );
   }
 }
 
@@ -99,11 +106,11 @@ export async function PATCH(req: Request) {
     }
 
     const body = await req.json();
-    const { bookingId, status } = body;
+    const { bookingId, status, paymentStatus } = body;
 
-    if (!bookingId || !status) {
+    if (!bookingId || (!status && !paymentStatus)) {
       return NextResponse.json(
-        { error: "Missing bookingId or status" },
+        { error: "Missing bookingId or status/paymentStatus" },
         { status: 400 }
       );
     }
@@ -112,7 +119,6 @@ export async function PATCH(req: Request) {
     const owner = await prisma.user.findUnique({
       where: { email: session.user.email },
     });
-
     if (!owner) {
       return NextResponse.json({ error: "Owner not found" }, { status: 404 });
     }
@@ -124,14 +130,21 @@ export async function PATCH(req: Request) {
         Booking: { some: { id: bookingId } },
       },
     });
-
     if (!shop) {
       return NextResponse.json({ error: "Not allowed" }, { status: 403 });
     }
 
+    // Build update data
+    const updateData: any = {};
+    if (status) updateData.status = status;
+    if (paymentStatus) {
+      updateData.paymentStatus = paymentStatus;
+      updateData.paymentDate = paymentStatus === "PAID" ? new Date() : null;
+    }
+
     const updatedBooking = await prisma.booking.update({
       where: { id: bookingId },
-      data: { status },
+      data: updateData,
       include: {
         bookingServices: { include: { service: true } },
         customer: {
@@ -142,7 +155,7 @@ export async function PATCH(req: Request) {
 
     return NextResponse.json(updatedBooking);
   } catch (error) {
-    console.error("Update booking status error:", error);
+    console.error("Update booking error:", error);
     return NextResponse.json(
       { error: "Failed to update booking" },
       { status: 500 }
