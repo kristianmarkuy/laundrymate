@@ -8,9 +8,7 @@ export const registrationSchema = z
     firstName: z.string().min(1, "First name is required"),
     lastName: z.string().min(1, "Last name is required"),
     address: z.string().min(1, "Address is required"),
-    mobileNumber: z.number({
-      invalid_type_error: "Mobile number must be a number",
-    }).min(100000000, "Invalid mobile number"),
+    mobileNumber: z.string().min(11, "Invalid Mobile Number"),
     role: z.enum(["customer", "business"], {
       errorMap: () => ({ message: "Please select a user type" }),
     }),

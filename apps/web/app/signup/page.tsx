@@ -111,7 +111,7 @@ export default function RegistrationPage() {
                 <Input
                   type="text"
                   placeholder="Mobile Number"
-                  {...register("mobileNumber", { valueAsNumber: true })}
+                  {...register("mobileNumber")}
                   className="pl-10 h-12 bg-gray-50 border-0 focus:ring-2 focus:ring-purple-500"
                 />
               </div>
