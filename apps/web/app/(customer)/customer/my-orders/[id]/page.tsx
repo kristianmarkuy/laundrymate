@@ -1,0 +1,241 @@
+"use client";
+
+import { useParams } from "next/navigation";
+import { useQuery } from "@tanstack/react-query";
+import {
+  ArrowLeft,
+  Calendar,
+  Phone,
+  Store,
+  CheckCircle2,
+  Truck,
+  Package,
+} from "lucide-react";
+import Loader from "@/components/Loader";
+import { Button } from "@/components/ui/button";
+import Link from "next/link";
+
+const statusColors: Record<string, string> = {
+  PENDING: "bg-yellow-600",
+  ACCEPTED: "bg-blue-600",
+  PROCESSING: "bg-purple-600",
+  PICKUP: "bg-orange-600",
+  COMPLETED: "bg-green-600",
+  CANCELLED: "bg-red-600",
+};
+
+export default function OrderDetails() {
+  const { id } = useParams<{ id: string }>();
+
+  const { data: order, isLoading, error } = useQuery({
+    queryKey: ["booking", id],
+    queryFn: async () => {
+      const res = await fetch(`/api/bookings/customer/${id}`);
+      if (!res.ok) throw new Error("Failed to fetch booking");
+      return res.json();
+    },
+  });
+
+  if (isLoading) return <Loader />;
+  if (error) return <p className="p-6 text-red-600">Failed to load order.</p>;
+
+  return (
+    <div className="min-h-screen bg-gray-50">
+      <div className="px-4 sm:px-6 lg:px-8 py-8">
+        {/* Header */}
+        <div className="mb-6">
+          <Link className="flex items-center text-gray-600 hover:text-gray-800 mb-4" href={'/customer/my-orders'}>
+            <ArrowLeft size={16} className="mr-2" />
+            Back to orders
+          </Link>
+
+          <div className="bg-white rounded-lg shadow-sm border p-6">
+            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between mb-4">
+              <div>
+                <div className="flex items-center gap-3 mb-2">
+                  <h2 className="text-xl font-bold text-gray-900">
+                    ORDER NO. {order.bookingNumber}
+                  </h2>
+                  <span
+                    className={`px-3 py-1 text-sm font-medium rounded-full text-white ${
+                      statusColors[order.status] || "bg-gray-600"
+                    }`}
+                  >
+                    {order.status}
+                  </span>
+                </div>
+                <p className="text-gray-600">
+                  Placed on {new Date(order.createdAt).toLocaleString()}
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          {/* Left column - Order Details */}
+          <div className="lg:col-span-2">
+            <div className="bg-white rounded-lg shadow-sm border p-6">
+              <h3 className="text-lg font-semibold text-gray-900 mb-6 flex items-center">
+                <Package className="mr-2" size={20} />
+                Order Details
+              </h3>
+
+              {/* Shop + Date */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
+                <div>
+                  <h4 className="font-medium text-gray-900 mb-3">
+                    Shop Information
+                  </h4>
+                  <div className="space-y-2 text-sm text-gray-600">
+                    <div className="flex items-start">
+                      <Store className="mr-2 mt-0.5 flex-shrink-0" size={16} />
+                      <div>
+                        <div className="font-medium text-gray-900">
+                          {order.shop?.name}
+                        </div>
+                        <div>{order.shop?.address}</div>
+                        <div>{order.shop?.openingHours}</div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <div>
+                  <h4 className="font-medium text-gray-900 mb-2">
+                    Booking Date
+                  </h4>
+                  <div className="flex items-center text-sm text-gray-600">
+                    <Calendar className="mr-2" size={16} />
+                    {new Date(order.createdAt).toLocaleString()}
+                  </div>
+                </div>
+              </div>
+
+              {/* Services */}
+              <div>
+                <h4 className="font-medium text-gray-900 mb-4">Items</h4>
+                <div className="space-y-4">
+                  {order.bookingServices.map((bs: any) => (
+                    <div
+                      key={bs.id}
+                      className="flex justify-between items-start py-3 border-b border-gray-100 last:border-b-0"
+                    >
+                      <div>
+                        <div className="font-medium text-gray-900">
+                          {bs.service.name}
+                        </div>
+                        <div className="text-sm text-gray-500">
+                          {bs.quantity} × ₱{bs.price}
+                        </div>
+                      </div>
+                      <div className="font-medium text-gray-900">
+                        ₱{(bs.quantity * bs.price).toFixed(2)}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              <div className="space-y-3">
+                <div className="flex justify-between text-lg font-semibold text-gray-900 pt-3 border-t border-gray-200">
+                  <span>Total</span>
+                  <span>₱{order.total.toFixed(2)}</span>
+                </div>
+              </div>
+
+              {/* Notes */}
+              <div className="mt-8 pt-6 border-t border-gray-200">
+                <h4 className="font-medium text-gray-900 mb-2">Order Notes</h4>
+                <div className="text-sm text-gray-500 py-4">
+                  {order.instructions || "No additional notes for this order."}
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Right column - Tracking */}
+          <div className="space-y-6">
+            <div className="bg-white rounded-lg shadow-sm border p-6">
+              <h3 className="text-sm font-semibold text-gray-900 mb-6 flex items-center">
+                <Truck className="mr-2" size={20} />
+                Tracking
+              </h3>
+
+              <div className="space-y-4 text-sm">
+                {[
+                  "PENDING",
+                  "ACCEPTED",
+                  "PROCESSING",
+                  "PICKUP",
+                  "COMPLETED",
+                  "CANCELLED",
+                ].map((step, index, arr) => {
+                  const completed =
+                    step === order.status ||
+                    arr.indexOf(step) < arr.indexOf(order.status);
+
+                  return (
+                    <div key={step} className="flex items-start">
+                      <div className="flex-shrink-0">
+                        {completed ? (
+                          <div
+                            className={`w-8 h-8 rounded-full flex items-center justify-center text-white text-sm ${
+                              statusColors[step] || "bg-gray-400"
+                            }`}
+                          >
+                            <CheckCircle2 className="w-5 h-5" />
+                          </div>
+                        ) : (
+                          <div className="w-8 h-8 bg-gray-100 rounded-full flex items-center justify-center text-sm">
+                            <div className="w-3 h-3 bg-gray-400 rounded-full" />
+                          </div>
+                        )}
+                        {index < arr.length - 1 && (
+                          <div
+                            className={`w-0.5 h-12 ml-4 mt-2 ${
+                              completed ? "bg-green-200" : "bg-gray-200"
+                            }`}
+                          />
+                        )}
+                      </div>
+                      <div className="ml-4 flex-1">
+                        <div
+                          className={`font-medium ${
+                            completed ? "text-gray-900" : "text-gray-500"
+                          }`}
+                        >
+                          {step}
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+
+            {order.shop?.shopPhone && (
+              <div className="bg-white rounded-lg shadow-sm border p-6">
+                <h3 className="text-lg font-semibold text-gray-900 mb-6 flex items-center">
+                  <Phone className="mr-2" size={20} />
+                  Contact
+                </h3>
+                <div className="space-y-4">
+                  <div>
+                    <h4 className="font-medium text-gray-900 mb-2">
+                      Shop Contact
+                    </h4>
+                    <div className="flex items-center text-purple-600 text-sm">
+                      <Phone className="mr-2" size={16} />
+                      {order.shop.shopPhone}
+                    </div>
+                  </div>
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
