@@ -48,12 +48,20 @@ model LaundryShop {
   ownerId     String   @unique
   owner       User     @relation(fields: [ownerId], references: [id])
 
-  services    Service[]
-  // orders      Order[]
   // ratings     Rating[]
-
+  services    Service[]
   Booking Booking[]
 }
+
+model Barangay {
+  id        Int           @id @default(autoincrement())
+  name      String
+  latitude  Float?
+  longitude Float?
+  createdAt DateTime      @default(now())
+  updatedAt DateTime      @updatedAt
+}
+
 
 model Service {
   id          String      @id @default(cuid())
