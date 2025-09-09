@@ -22,6 +22,16 @@ type UserInfo = {
 };
 const ShopMap = dynamic(() => import("@/components/ShopMap"), { ssr: false });
 
+type ShopForm = {
+  shopName: string;
+  ownerName: string;
+  address?: string;
+  emailAddress: string;
+  contactNumber: string;
+  openingHours: string;
+  position: [number, number] | null;
+};
+
 export default function ProfilePage() {
   const [user, setUser] = useState<UserInfo | null>(null);
   const [activeTab, setActiveTab] = useState("profile");
@@ -29,7 +39,7 @@ export default function ProfilePage() {
   const [isShopEditing, setIsShopEditing] = useState(false);
   const [loading, setLoading] = useState(false);
 
-  const [shopForm, setShopForm] = useState({
+  const [shopForm, setShopForm] = useState<ShopForm>({
     shopName: "",
     ownerName: "",
     address: "",
@@ -284,6 +294,7 @@ export default function ProfilePage() {
                       )
                     }
                   />
+
                 </div>
               </CardContent>
               <div className="p-6 border-t flex justify-end">
@@ -364,14 +375,37 @@ export default function ProfilePage() {
                       Address
                     </Label>
                     <Textarea
-                      disabled={!isShopEditing}
+                      disabled
                       id="address"
                       placeholder="Shop address here"
                       value={shopForm.address}
-                      onChange={(e) => 
-                        setShopForm({ ...shopForm, address: e.target.value })
-                      }
                       className="w-full min-h-[80px]"
+                    />
+                  </div>
+
+                  <div className="space-y-2">
+                    <Label htmlFor="latitude" className="text-sm font-medium text-gray-700">
+                      Latitude
+                    </Label>
+                    <Input
+                      disabled
+                      id="latitude"
+                      placeholder="Latitude"
+                      value={shopForm.position?.[0]}
+                      className="w-full"
+                    />
+                  </div>
+
+                  <div className="space-y-2">
+                    <Label htmlFor="Longitude" className="text-sm font-medium text-gray-700">
+                      Longitude
+                    </Label>
+                    <Input
+                      disabled
+                      id="Longitude"
+                      placeholder="Longitude"
+                      value={shopForm.position?.[1]}
+                      className="w-full"
                     />
                   </div>
 
@@ -435,12 +469,23 @@ export default function ProfilePage() {
                     <div className="w-full h-80 bg-gray-100 rounded-lg border border-gray-200 flex items-center justify-center relative overflow-hidden">
                       {/* MAP HERE */}
                       <div className="w-full h-80 rounded-lg overflow-hidden border border-gray-200">
-                          <ShopMap
-                            position={shopForm?.position}
-                            setPosition={(pos) => setShopForm({ ...shopForm, position: pos })}
-                            editable={isShopEditing}
-                            shops={[]}
-                          />
+                        <ShopMap
+                          position={shopForm?.position}
+                          setPosition={(pos) =>
+                            setShopForm({
+                              ...shopForm,
+                              position: pos, // only coordinates
+                            })
+                          }
+                          setAddress={(address) =>
+                            setShopForm((prev) => ({
+                              ...prev,
+                              address, // full geocoded address
+                            }))
+                          }
+                          editable={isShopEditing}
+                          shops={[]}
+                        />
                       </div>
                     </div>
                   </div>
