@@ -21,9 +21,10 @@ import {
   registrationSchema,
   RegistrationFormData
 } from "@/lib/validation";
-import { set } from "date-fns";
+import { useRouter } from "next/navigation";
 
 export default function RegistrationPage() {
+  const router = useRouter();
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -51,7 +52,7 @@ export default function RegistrationPage() {
       if (res.ok) {
         reset();
         setLoading(false);
-        window.location.href = "/login";
+        router.push("/login")
       } else {
         const { error } = await res.json();
         console.error(error);
