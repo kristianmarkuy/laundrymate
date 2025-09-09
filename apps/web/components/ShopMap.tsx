@@ -61,9 +61,15 @@ export default function ShopMap({
     return position ? <Marker position={position} icon={customIcon} /> : null;
   }
 
-  const validShops = shops.filter((shop) => shop.name?.trim());
+  // const validShops = shops.filter((shop) => shop.name?.trim());
+  const validShops = shops.filter(
+  (shop) =>
+    shop.name?.trim() &&
+    typeof shop.latitude === "number" &&
+    typeof shop.longitude === "number"
+);
 
-  if (!mounted || validShops.length === 0) return null;
+  if (!mounted) return null;
 
   return (
     <MapContainer
@@ -72,6 +78,8 @@ export default function ShopMap({
       className="w-full h-full"
     >
       <TileLayer url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" />
+
+      {position && <Marker position={position} icon={customIcon} />}
 
       {/* Show all shops */}
       {validShops.map((shop) => (
@@ -84,14 +92,12 @@ export default function ShopMap({
             <div>
               <Image src={PlaceHolderImg} alt="laundry-mate" className="relative rounded-lg mb-4 mt-4"/>
               <ServiceCard title={shop.name} address={shop.address} hours={shop.openingHours} services={shop.services} id={shop.id} />
-              {/* {shop.latitude.toFixed(5)}, {shop.longitude.toFixed(5)} */}
             </div>
           </Popup>
         </Marker>
       ))}
 
-      {/* Editable marker (if adding/updating shop) */}
-      <LocationPicker />
+      {editable && <LocationPicker />}
     </MapContainer>
   );
 }
