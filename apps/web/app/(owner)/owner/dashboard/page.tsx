@@ -2,7 +2,8 @@
 
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { DollarSign, ShoppingBag, Users, ClipboardList } from "lucide-react";
+import { PhilippinePeso, ShoppingBag, Users, ClipboardList } from "lucide-react";
+import Link from "next/link";
 
 export default function ShopOwnerDashboard() {
   return (
@@ -28,7 +29,7 @@ export default function ShopOwnerDashboard() {
         <Card className="bg-gradient-to-br from-purple-500 to-purple-400 text-white shadow-lg rounded-lg">
           <CardHeader className="flex flex-row items-center justify-between pb-2">
             <CardTitle className="text-sm font-medium text-white">Revenue</CardTitle>
-            <DollarSign className="h-5 w-5 text-muted-foreground text-white" />
+            <PhilippinePeso className="h-5 w-5 text-muted-foreground text-white" />
           </CardHeader>
           <CardContent>
             <p className="text-2xl font-bold text-white">₱25,000</p>
@@ -78,7 +79,9 @@ export default function ShopOwnerDashboard() {
               <span>Booking #1010</span>
               <span className="text-sm text-muted-foreground">₱300 • In Progress</span>
             </div>
-            <Button variant="outline" className="w-full mt-3">View All</Button>
+            <Link href={`/owner/bookings`} passHref className="flex-1">
+              <Button variant="outline" className="w-full mt-3">View All</Button>
+            </Link>
           </CardContent>
         </Card>
       </div>
