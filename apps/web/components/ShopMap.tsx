@@ -6,10 +6,10 @@ import "leaflet/dist/leaflet.css";
 import { useEffect, useState } from "react";
 import ServiceCard from "./ServiceCard";
 import Image from "next/image";
-import PlaceHolderImg from "@/public/images/jumbo-placeholder.jpg"
+import PlaceHolderImg from "@/public/images/jumbo-placeholder.jpg";
 
 const customIcon = L.icon({
-  iconUrl: "/images/map-pin.png",   // your uploaded image
+  iconUrl: "/images/map-pin.png",
   iconSize: [42, 42],
   iconAnchor: [21, 42],
   popupAnchor: [0, -32],
@@ -21,7 +21,7 @@ type Service = {
   category: string;
   price: number;
   unit: string;
-}
+};
 
 type Shop = {
   id: string;
@@ -36,11 +36,13 @@ type Shop = {
 export default function ShopMap({
   position,
   setPosition,
+  setAddress,
   editable,
   shops,
 }: {
   position: [number, number] | null;
-  setPosition: (pos: [number, number]) => void;
+  setPosition: (pos: [number, number]) => void; // ✅ simpler
+  setAddress: (address: string) => void;
   editable: boolean;
   shops: Shop[];
 }) {
@@ -50,24 +52,41 @@ export default function ShopMap({
     setMounted(true);
   }, []);
 
+  async function fetchAddress(lat: number, lng: number) {
+    try {
+      const res = await fetch(`/api/geocode?lat=${lat}&lng=${lng}`);
+      const data = await res.json();
+
+      if (data?.address) {
+        setAddress(data.address);
+      }
+
+      console.log("Geocoded Address:", data.address);
+      console.log("Barangay:", data.barangay);
+    } catch (err) {
+      console.error("Geocoding failed:", err);
+    }
+  }
+
   function LocationPicker() {
     useMapEvents({
       click(e) {
         if (editable) {
-          setPosition([e.latlng.lat, e.latlng.lng]);
+          const newPos: [number, number] = [e.latlng.lat, e.latlng.lng];
+          setPosition(newPos);
+          fetchAddress(newPos[0], newPos[1]); // ✅ single fetch
         }
       },
     });
     return position ? <Marker position={position} icon={customIcon} /> : null;
   }
 
-  // const validShops = shops.filter((shop) => shop.name?.trim());
   const validShops = shops.filter(
-  (shop) =>
-    shop.name?.trim() &&
-    typeof shop.latitude === "number" &&
-    typeof shop.longitude === "number"
-);
+    (shop) =>
+      shop.name?.trim() &&
+      typeof shop.latitude === "number" &&
+      typeof shop.longitude === "number"
+  );
 
   if (!mounted) return null;
 
@@ -81,17 +100,26 @@ export default function ShopMap({
 
       {position && <Marker position={position} icon={customIcon} />}
 
-      {/* Show all shops */}
       {validShops.map((shop) => (
         <Marker
           key={shop.id}
           position={[shop.latitude, shop.longitude]}
           icon={customIcon}
         >
-          <Popup className="m-0 p-0" closeButton={false} >
+          <Popup className="m-0 p-0" closeButton={false}>
             <div>
-              <Image src={PlaceHolderImg} alt="laundry-mate" className="relative rounded-lg mb-4 mt-4"/>
-              <ServiceCard title={shop.name} address={shop.address} hours={shop.openingHours} services={shop.services} id={shop.id} />
+              <Image
+                src={PlaceHolderImg}
+                alt="laundry-mate"
+                className="relative rounded-lg mb-4 mt-4"
+              />
+              <ServiceCard
+                title={shop.name}
+                address={shop.address}
+                hours={shop.openingHours}
+                services={shop.services}
+                id={shop.id}
+              />
             </div>
           </Popup>
         </Marker>
