@@ -97,7 +97,7 @@ export default function LaundryReportsPage() {
         o.customerName,
         o.mobileNumber || "N/A",
         o.services.map((s) => `${s.name} (${s.quantity})`).join(", "),
-        `₱${o.amount.toFixed(2)}`,
+        `Php ${o.amount.toFixed(2)}`,
         statusConfig[o.status]?.label || o.status,
         paymentStatusConfig[o.paymentStatus]?.label,
       ]),
