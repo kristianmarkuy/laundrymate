@@ -471,21 +471,17 @@ export default function ProfilePage() {
                       <div className="w-full h-80 rounded-lg overflow-hidden border border-gray-200">
                         <ShopMap
                           position={shopForm?.position}
-                          setPosition={(pos) =>
-                            setShopForm({
-                              ...shopForm,
-                              position: pos, // only coordinates
-                            })
-                          }
-                          setAddress={(address) =>
-                            setShopForm((prev) => ({
-                              ...prev,
-                              address, // full geocoded address
-                            }))
-                          }
+                          setPosition={(pos) => setShopForm({
+                            ...shopForm,
+                            position: pos, // only coordinates
+                          })}
+                          setAddress={(address) => setShopForm((prev) => ({
+                            ...prev,
+                            address, // full geocoded address
+                          }))}
                           editable={isShopEditing}
                           shops={[]}
-                        />
+                          center={null}                        />
                       </div>
                     </div>
                   </div>
