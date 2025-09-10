@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Search, MapPin } from "lucide-react";
+import { MapPin } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
@@ -10,7 +10,6 @@ import { useSession } from "next-auth/react";
 import ShopMap from "@/components/ShopMap";
 import { useQuery } from "@tanstack/react-query";
 import Loader from "@/components/Loader";
-
 
 type Service = {
   id: string;
@@ -29,11 +28,18 @@ interface Shop {
   services: Service[];
 }
 
+interface Barangay {
+  id: number;
+  name: string;
+  latitude: number;
+  longitude: number;
+}
+
 export default function LaundryMateApp() {
   const { data: session } = useSession();
   const [activeView, setActiveView] = useState<"map" | "list">("map");
   const [searchShop, setSearchShop] = useState("");
-  const [zipCode, setZipCode] = useState("");
+  const [selectedBrgy, setSelectedBrgy] = useState<Barangay | null>(null);
 
   const {
     data: shopList,
@@ -50,6 +56,22 @@ export default function LaundryMateApp() {
     },
   });
 
+  const { data: brgyList } = useQuery<Barangay[]>({
+    queryKey: ["brgys"],
+    queryFn: async () => {
+      const res = await fetch("/api/barangays");
+      if (!res.ok) {
+        throw new Error("Failed to fetch brgys");
+      }
+      return res.json();
+    },
+  });
+
+  const handleBrgyChange = (id: string) => {
+    const brgy = brgyList?.find((b) => b.id === Number(id)) || null;
+    setSelectedBrgy(brgy);
+  };
+
   return (
     <div className="flex min-h-screen bg-gray-50">
       <div className="flex-1 p-8">
@@ -61,43 +83,25 @@ export default function LaundryMateApp() {
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
           <Card>
-            <CardContent className="p-4">
-              <h3 className="text-base font-semibold text-gray-900 mb-2">
-                Search Laundry Shop
-              </h3>
-              <div className="relative">
-                <Input
-                  type="text"
-                  placeholder="Search Shop Here"
-                  value={searchShop}
-                  onChange={(e) => setSearchShop(e.target.value)}
-                  className="pr-10"
-                />
-                <Search className="absolute right-3 top-1/2 transform -translate-y-1/2 h-5 w-5 text-gray-400" />
-              </div>
-            </CardContent>
-          </Card>
-
-          {/* Enter Zip Code */}
-          <Card>
             <CardContent className="p-6">
               <h3 className="text-base font-semibold text-gray-900 mb-2">
                 Search By Barangay
               </h3>
               <div className="flex space-x-3">
                 <div className="relative flex-1">
-                  <Input
-                    type="text"
-                    placeholder="Enter Zip Here"
-                    value={zipCode}
-                    onChange={(e) => setZipCode(e.target.value)}
-                    className="pr-10"
-                  />
-                  <MapPin className="absolute right-3 top-1/2 transform -translate-y-1/2 h-5 w-5 text-gray-400" />
+                  <select
+                    value={selectedBrgy?.id ?? ""}
+                    onChange={(e) => handleBrgyChange(e.target.value)}
+                    className="w-full rounded-md border border-gray-300 bg-white py-2 px-3 pr-10 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  >
+                    <option value="">Select Barangay</option>
+                    {brgyList?.map((brgy) => (
+                      <option key={brgy.id} value={brgy.id}>
+                        {brgy.name}
+                      </option>
+                    ))}
+                  </select>
                 </div>
-                <Button className="bg-red-500 hover:bg-red-600 text-white px-8">
-                  Search
-                </Button>
               </div>
             </CardContent>
           </Card>
@@ -141,6 +145,9 @@ export default function LaundryMateApp() {
             ) : activeView === "map" ? (
               <div className="relative w-full h-full rounded-lg overflow-hidden bg-gradient-to-br from-blue-100 to-blue-200">
                 <ShopMap
+                  center={selectedBrgy
+                      ? [selectedBrgy.latitude, selectedBrgy.longitude]
+                      : null}
                   position={null}
                   setPosition={() => {}}
                   setAddress={() => {}}
@@ -149,17 +156,22 @@ export default function LaundryMateApp() {
                 />
               </div>
             ) : (
-              <div className="p-6 h-full overflow-y-auto">
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                  {shopList && shopList.length > 0 ? (
-                    shopList.map((shop) => (
-                      <ShopCard key={shop.id} shop={shop} />
-                    ))
-                  ) : (
-                    <p className="text-gray-500">No shops found.</p>
-                  )}
+                <div className="p-6 h-full overflow-y-auto">
+                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                    {shopList && shopList.length >= 0 ? (
+                      (selectedBrgy
+                        ? shopList.filter((shop) =>
+                            shop.address?.toLowerCase().includes(selectedBrgy.name.toLowerCase())
+                          )
+                        : shopList
+                      ).map((shop) => (
+                        <ShopCard key={shop.id} shop={shop} />
+                      ))
+                    ) : (
+                      <p className="text-gray-500">No shops found.</p>
+                    )}
+                  </div>
                 </div>
-              </div>
             )}
           </CardContent>
         </Card>
