@@ -1,6 +1,6 @@
 "use client";
 
-import { MapContainer, TileLayer, Marker, useMapEvents, Popup } from "react-leaflet";
+import { MapContainer, TileLayer, Marker, useMapEvents, Popup, useMap } from "react-leaflet";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import { useEffect, useState } from "react";
@@ -39,7 +39,9 @@ export default function ShopMap({
   setAddress,
   editable,
   shops,
+  center
 }: {
+  center: [number, number] | null;
   position: [number, number] | null;
   setPosition: (pos: [number, number]) => void; // ✅ simpler
   setAddress: (address: string) => void;
@@ -81,6 +83,19 @@ export default function ShopMap({
     return position ? <Marker position={position} icon={customIcon} /> : null;
   }
 
+function Recenter({ center }: { center: [number, number] | null }) {
+  const map = useMap();
+
+  useEffect(() => {
+    if (center) {
+      map.flyTo(center, map.getZoom(), { duration: 0.5 });
+    }
+  }, [center, map]);
+
+  return null;
+}
+
+
   const validShops = shops.filter(
     (shop) =>
       shop.name?.trim() &&
@@ -92,12 +107,12 @@ export default function ShopMap({
 
   return (
     <MapContainer
-      center={position ?? [12.0685024, 124.5908124]}
+      center={center ?? [12.0685024, 124.5908124]}
       zoom={13}
       className="w-full h-full"
     >
       <TileLayer url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" />
-
+      <Recenter center={center} />
       {position && <Marker position={position} icon={customIcon} />}
 
       {validShops.map((shop) => (
