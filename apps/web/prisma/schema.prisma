@@ -28,6 +28,8 @@ model User {
   laundryShop  LaundryShop?
 
   Booking Booking[]
+
+  Notification Notification[]
 }
 
 model LaundryShop {
@@ -97,6 +99,8 @@ model Booking {
   shop           LaundryShop      @relation(fields: [shopId], references: [id])
   customer       User             @relation(fields: [customerId], references: [id])
   bookingServices BookingService[]
+
+  Notification Notification[]
 }
 
 model BookingService {
@@ -104,8 +108,34 @@ model BookingService {
   bookingId String
   serviceId String
   quantity  Int
+  actualQuantity    Int?
   price     Float
 
   booking   Booking  @relation(fields: [bookingId], references: [id])
   service   Service  @relation(fields: [serviceId], references: [id])
+
+  updates   BookingServiceUpdate[]
 }
+
+model BookingServiceUpdate {
+  id             String   @id @default(cuid())
+  bookingServiceId String
+  previousQuantity Int
+  newQuantity      Int
+  updatedAt        DateTime @default(now())
+
+  bookingService BookingService @relation(fields: [bookingServiceId], references: [id])
+}
+model Notification {
+  id        String   @id @default(cuid())
+  userId    String   // recipient
+  bookingId String?  // link to the booking if related
+  message   String
+  type      String   // "order" | "quantity_update" | "rating" | "promo"
+  read      Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  user      User     @relation(fields: [userId], references: [id])
+  booking   Booking? @relation(fields: [bookingId], references: [id])
+}
+
