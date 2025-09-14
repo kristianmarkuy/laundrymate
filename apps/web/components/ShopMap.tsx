@@ -108,7 +108,7 @@ function Recenter({ center }: { center: [number, number] | null }) {
   return (
     <MapContainer
       center={center ?? [12.0685024, 124.5908124]}
-      zoom={13}
+      zoom={30}
       className="w-full h-full"
     >
       <TileLayer url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" />
