@@ -1,13 +1,19 @@
 'use client';
 
 import { useState } from 'react';
-import { MapPin, Plus, Minus, ArrowLeftIcon } from 'lucide-react';
+import { MapPin, Plus, Minus, ArrowLeftIcon, Info } from 'lucide-react';
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { useParams, useRouter } from 'next/navigation';
+import { useParams } from 'next/navigation';
 import Link from 'next/link';
 import { toast } from '@/hooks/use-toast';
 
@@ -34,10 +40,10 @@ async function fetchShop(id: string) {
 }
 
 export default function BookingPage() {
-    const router = useRouter();
     const { id } = useParams<{ id: string }>();
     const [selectedServices, setSelectedServices] = useState<Service[]>([]);
     const [specialInstructions, setSpecialInstructions] = useState('');
+    const [loading, setLoading] = useState<boolean>(false)
 
     const useCreateBooking = () => {
         return useMutation({
@@ -47,31 +53,37 @@ export default function BookingPage() {
                 instructions: string;
                 total: number;
             }) => {
-            const res = await fetch("/api/bookings", {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify(bookingData),
-            });
+              setLoading(true);
+              const res = await fetch("/api/bookings", {
+                  method: "POST",
+                  headers: { "Content-Type": "application/json" },
+                  body: JSON.stringify(bookingData),
+              });
 
-            if (!res.ok) {
-                throw new Error("Failed to create booking");
-            }
+              if (!res.ok) {
+                  throw new Error("Failed to create booking");
+              }
 
-            return res.json();
+              return res.json();
             },
-            onSuccess: (data) => {
+            onSuccess: () => {
                 toast({
                     title: "Booking Successful",
                     description: "Booking submitted, please drop off your laundry to the shop.",
                 })
-                router.push(`/customer/shops`);
             },
             onError: (error) => {
-            console.error(error);
-            alert("Something went wrong. Try again.");
+              console.error(error);
+              alert("Something went wrong. Try again.");
+              setLoading(false);
             },
+            onSettled: () => {
+              setLoading(false)
+              setSelectedServices([])
+            }
         });
     };
+
     const addService = (service: Omit<Service, 'quantity'>) => {
         const existingService = selectedServices.find(s => s.id === service.id);
         if (existingService) {
@@ -228,7 +240,6 @@ export default function BookingPage() {
             <Card className="sticky top-6">
               <CardContent className="p-6">
                 <h2 className="text-xl font-semibold mb-6">Summary</h2>
-                
                 {selectedServices.length === 0 ? (
                   <div className="text-center py-8">
                     <p className="text-gray-500 mb-2">No services selected yet</p>
@@ -256,20 +267,43 @@ export default function BookingPage() {
                     <hr className="my-4" />
 
                     {/* Pricing Breakdown */}
-                    <div className="space-y-2">
-                      <div className="flex justify-between font-semibold text-lg">
-                        <span>Total</span>
+                    <div className="space-y-3">
+                      <div className="flex items-center justify-between font-semibold text-lg">
+                        <div className="flex items-center gap-2">
+                          <span>Estimated Total</span>
+                          <TooltipProvider>
+                            <Tooltip>
+                              <TooltipTrigger asChild>
+                                <Info />
+                              </TooltipTrigger>
+                              <TooltipContent className="max-w-xs text-sm">
+                                This is just an estimated price of your laundry. The shop owner
+                                will update it with the actual price once they accept your booking.
+                              </TooltipContent>
+                            </Tooltip>
+                          </TooltipProvider>
+                        </div>
                         <span>₱{orderSummary.total.toFixed(2)}</span>
                       </div>
+
+                      {/* Actual price placeholder */}
+                      {/* <div className="flex justify-between text-sm text-gray-600">
+                        <span>Actual Price</span>
+                        <span className="font-medium text-gray-900">
+                          {booking?.actualPrice
+                            ? `₱${booking.actualPrice.toFixed(2)}`
+                            : "Pending"}
+                        </span>
+                      </div> */}
                     </div>
 
-                    <Button 
-                      className="w-full mt-6 bg-purple-600 hover:bg-purple-700" 
+                    <Button
+                      className="w-full mt-6 bg-purple-600 hover:bg-purple-700"
                       size="lg"
-                      disabled={selectedServices.length === 0}
+                      disabled={selectedServices.length === 0 || loading}
                       onClick={handleConfirm}
                     >
-                      Confirm
+                      {loading ? 'Please wait...' : 'Confirm'}
                     </Button>
                   </div>
                 )}
