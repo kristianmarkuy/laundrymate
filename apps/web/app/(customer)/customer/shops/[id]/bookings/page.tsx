@@ -74,8 +74,11 @@ export default function BookingPage() {
             },
             onError: (error) => {
               console.error(error);
-              alert("Something went wrong. Try again.");
               setLoading(false);
+               toast({
+                title: "Update Error",
+                description: error.message + " Please Try Again.",
+              })
             },
             onSettled: () => {
               setLoading(false)
