@@ -18,88 +18,45 @@ import {
   DialogDescription,
 } from "@/components/ui/dialog";
 import Loader from "@/components/Loader";
-
-// Types
-type BookingStatus =
-  | "PENDING"
-  | "ACCEPTED"
-  | "PROCESSING"
-  | "READY"
-  | "COMPLETED"
-  | "CANCELLED";
-
-const statusColors: Record<BookingStatus, string> = {
-  PENDING: "bg-yellow-600",
-  ACCEPTED: "bg-blue-600",
-  PROCESSING: "bg-purple-600",
-  READY: "bg-orange-600",
-  COMPLETED: "bg-green-600",
-  CANCELLED: "bg-red-600",
-};
-
-type Service = {
-  name: string;
-  quantity: number;
-  price: number;
-};
-
-type Booking = {
-  id: string;
-  customer: string;
-  services: Service[];
-  total: number;
-  instructions: string;
-  status: BookingStatus;
-  createdAt: string;
-  bookingNumber: string;
-  paymentStatus: "UNPAID" | "PAID" | "PARTIAL";
-};
-
+import { Input } from "@/components/ui/input";
+import { Booking, mapBooking, Service, statusColors } from "@/lib/utils";
 
 export default function BookingsTable() {
   const [bookings, setBookings] = useState<Booking[]>([]);
   const [selectedBooking, setSelectedBooking] = useState<Booking | null>(null);
   const [loading, setLoading] = useState(true);
   const [loadPayment, setLoadPayment] = useState(false);
+  const [qtyLoading, setQtyLoading] = useState(false);
   const [statusLoad, setStatusLoad] = useState(false);
+  const [services, setServices] = useState<Service[]>([]);
+
+  useEffect(() => {
+    if (selectedBooking) {
+      setServices(selectedBooking.services.map(s => ({ ...s })));
+    }
+  }, [selectedBooking]);
 
   // Fetch bookings from API
   useEffect(() => {
     const fetchBookings = async () => {
       try {
-        setLoading(true);
-        const res = await fetch("/api/bookings");
-        const data = await res.json();
+        setLoading(true)
+        const res = await fetch("/api/bookings")
+        const data = await res.json()
 
-        if (!res.ok) throw new Error(data.error || "Failed to fetch bookings");
+        if (!res.ok) throw new Error(data.error || "Failed to fetch bookings")
 
-        const mapped: Booking[] = data.map((b: any) => ({
-          id: b.id,
-          customer: `${b.customer.firstName} ${b.customer.lastName}`,
-          services: b.bookingServices.map((bs: any) => ({
-            name: bs.service.name,
-            quantity: bs.quantity,
-            price: bs.price,
-          })),
-          total: b.total,
-          instructions: b.instructions || "",
-          status: b.status,
-          createdAt: new Date(b.createdAt).toLocaleString(),
-          paymentStatus: b.paymentStatus, // 👈 added
-          bookingNumber: b.bookingNumber
-        }));
-
-
-        setBookings(mapped);
+        const mapped: Booking[] = data.map(mapBooking)
+        setBookings(mapped)
       } catch (err) {
-        console.error("Error fetching bookings:", err);
+        console.error("Error fetching bookings:", err)
       } finally {
-        setLoading(false);
+        setLoading(false)
       }
-    };
+    }
 
-    fetchBookings();
-  }, []);
+    fetchBookings()
+  }, [])
 
   // Update status
   const updateStatus = async (id: string, newStatus: Booking["status"]) => {
@@ -127,7 +84,6 @@ export default function BookingsTable() {
   };
 
   const updatePaymentStatus = async (id: string, newStatus: Booking["paymentStatus"]) => {
-    
     setLoadPayment(true)
     try {
       const res = await fetch("/api/bookings", {
@@ -151,6 +107,56 @@ export default function BookingsTable() {
     }
   };
 
+const saveServiceQuantities = async () => {
+  setQtyLoading(true)
+  if (!selectedBooking) return
+
+  // calculate total based on updated services
+  const newTotal = services.reduce(
+    (sum, s) => sum + s.price * (s.actualQuantity ?? s.quantity),
+    0
+  )
+
+  try {
+    const res = await fetch("/api/bookings", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        bookingId: selectedBooking.id,
+        services: services.map((s) => ({
+          serviceId: s.id,
+          actualQuantity: Number(s.actualQuantity) || 0,
+        })),
+        total: newTotal, // ✅ send updated total
+      }),
+    })
+
+    const updated = await res.json()
+    if (!res.ok) throw new Error(updated.error || "Failed to update services")
+
+    const mappedUpdated = mapBooking(updated)
+
+    setBookings((prev) =>
+      prev.map((b) => (b.id === mappedUpdated.id ? mappedUpdated : b))
+    )
+    setQtyLoading(false)
+    setSelectedBooking(null)
+  } catch (err) {
+    setQtyLoading(false)
+    console.error("Failed to update services:", err)
+  }
+}
+
+
+  const handleActualQuantityChange = (index: number, value: string) => {
+    setServices((prev) =>
+      prev.map((s, i) =>
+        i === index
+          ? { ...s, actualQuantity: value === "" ? null : Number(value) }
+          : s
+      )
+    )
+  }
 
   return (
     <div className="p-6 bg-gray-50 h-screen">
@@ -162,16 +168,16 @@ export default function BookingsTable() {
         <p className="text-gray-500 text-center">No bookings found</p>
       ) : (
         <div className="grid gap-4">
-          {bookings.map((b) => (
+          {bookings?.map((b) => (
             <Card
               key={b.id}
-              className="p-5 shadow-md flex justify-between items-start rounded-2xl border border-gray-200"
+              className="py-2 px-6 shadow-md flex justify-between items-start rounded-2xl border border-gray-200"
             >
               {/* Left section - booking details */}
-              <div className="flex flex-col gap-3">
+              <div className="flex flex-col gap-1 my-auto">
                 <div>
-                  <p className="text-xl font-bold text-gray-900">{b.bookingNumber}</p>
-                  <p className="text-sm text-gray-600">{b.customer}</p>
+                  <p className="text-base font-bold text-gray-900">{b.bookingNumber}</p>
+                  <p className="text-sm text-gray-600">{b.customer?.toUpperCase()}</p>
                 </div>
 
                 {b.instructions && (
@@ -204,7 +210,7 @@ export default function BookingsTable() {
               </div>
 
               {/* Right section - actions */}
-              <div className="flex flex-col gap-2 items-end border-l pl-4">
+              <div className="flex flex-col gap-1 items-end border-l pl-4">
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>
                     <Button variant="outline" size="sm" disabled={statusLoad} className="w-full bg-blue-500 text-white hover:bg-blue-600 hover:text-white">
@@ -259,7 +265,9 @@ export default function BookingsTable() {
 
                 <Button
                   size="sm"
-                  onClick={() => setSelectedBooking(b)}
+                  onClick={() => {
+                    setSelectedBooking(b)
+                  }}
                   className="bg-pink-500 hover:bg-pink-600 text-white shadow-sm w-full"
                 >
                   View Details
@@ -290,7 +298,7 @@ export default function BookingsTable() {
                 {/* Customer + Status + Payment */}
                 <div className="grid grid-cols-2 gap-y-3">
                   <p className="font-semibold text-gray-600">Customer:</p>
-                  <p className="text-gray-900">{selectedBooking.customer}</p>
+                  <p className="text-gray-900">{selectedBooking.customer.toUpperCase()}</p>
 
                   <p className="font-semibold text-gray-600">Status:</p>
                   <Badge
@@ -328,25 +336,30 @@ export default function BookingsTable() {
                 <div className="border-t pt-4">
                   <p className="font-semibold text-gray-600 mb-2">Services:</p>
                   {selectedBooking.services.length > 0 ? (
-                    <div className="rounded-lg border bg-gray-50 p-3">
-                      <ul className="space-y-2">
-                        {selectedBooking.services.map((s, i) => (
-                          <li
-                            key={i}
-                            className="flex justify-between text-sm text-gray-800"
-                          >
-                            <span>
-                              {s.name} — {s.quantity}x
-                            </span>
+                    <div className="rounded-lg border bg-gray-50 p-3 space-y-2">
+                      {services.map((s, i) => (
+                        <div key={i} className="flex justify-between items-center text-sm text-gray-800">
+                          <span>
+                            {s.name} — requested: {s.quantity}x
+                          </span>
+                          
+                          <div className="flex items-center gap-2">
+                            <label className="text-gray-500 text-xs">Processed:</label>
+                            <Input
+                              type="number"
+                              min={0}
+                              value={s.actualQuantity ?? ""}
+                              onChange={(e) => handleActualQuantityChange(i, e.target.value)}
+                              className="w-16 px-2 py-1 border rounded text-sm text-gray-900"
+                            />
+
                             <span>₱{s.price}</span>
-                          </li>
-                        ))}
-                      </ul>
+                          </div>
+                        </div>
+                      ))}
                     </div>
                   ) : (
-                    <p className="text-sm text-gray-500 italic">
-                      No services listed
-                    </p>
+                    <p className="text-sm text-gray-500 italic">No services listed</p>
                   )}
                 </div>
 
@@ -354,9 +367,29 @@ export default function BookingsTable() {
                 <div className="border-t pt-4">
                   <p className="font-semibold text-lg text-gray-900 flex justify-between">
                     <span>Total:</span>
-                    <span className="text-green-600">₱{selectedBooking.total}</span>
+                    <span className="text-green-600">
+                      ₱{services.reduce(
+                        (sum, s) => sum + (s.price * (s.actualQuantity ?? s.quantity)),
+                        0
+                      )}
+                    </span>
                   </p>
                 </div>
+              </div>
+              <div className="pt-6 flex justify-end gap-2 border-t">
+                <Button
+                  variant="outline"
+                  onClick={() => setSelectedBooking(null)}
+                >
+                  Cancel
+                </Button>
+                <Button
+                  className="bg-lime-600 text-white"
+                  onClick={saveServiceQuantities}
+                  disabled={qtyLoading}
+                >
+                  {qtyLoading? "Please Wait..." : "Save Changes"}
+                </Button>
               </div>
             </>
           )}
