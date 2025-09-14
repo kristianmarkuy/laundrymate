@@ -470,7 +470,7 @@ export default function ProfilePage() {
                       {/* MAP HERE */}
                       <div className="w-full h-80 rounded-lg overflow-hidden border border-gray-200">
                         <ShopMap
-                          position={shopForm?.position}
+                          position={shopForm.position}
                           setPosition={(pos) => setShopForm({
                             ...shopForm,
                             position: pos, // only coordinates
