@@ -97,7 +97,7 @@ export async function GET(req: Request) {
   }
 }
 
-// PATCH update booking status
+// PATCH update booking status, services, and/or payment
 export async function PATCH(req: Request) {
   try {
     const session = await getServerSession(authOptions);
@@ -106,11 +106,11 @@ export async function PATCH(req: Request) {
     }
 
     const body = await req.json();
-    const { bookingId, status, paymentStatus } = body;
+    const { bookingId, status, paymentStatus, services, total } = body;
 
-    if (!bookingId || (!status && !paymentStatus)) {
+    if (!bookingId) {
       return NextResponse.json(
-        { error: "Missing bookingId or status/paymentStatus" },
+        { error: "Missing bookingId" },
         { status: 400 }
       );
     }
@@ -136,12 +136,35 @@ export async function PATCH(req: Request) {
 
     // Build update data
     const updateData: any = {};
+
     if (status) updateData.status = status;
+
     if (paymentStatus) {
       updateData.paymentStatus = paymentStatus;
       updateData.paymentDate = paymentStatus === "PAID" ? new Date() : null;
     }
 
+    if (typeof total === "number") {
+      updateData.total = total; // update booking total
+    }
+
+    // If services are provided, update actual quantities
+    if (Array.isArray(services) && services.length > 0) {
+      // Update each bookingService actualQuantity
+      for (const s of services) {
+        await prisma.bookingService.updateMany({
+          where: {
+            bookingId,
+            serviceId: s.serviceId,
+          },
+          data: {
+            actualQuantity: s.actualQuantity,
+          },
+        });
+      }
+    }
+
+    // Update booking itself
     const updatedBooking = await prisma.booking.update({
       where: { id: bookingId },
       data: updateData,
@@ -162,3 +185,5 @@ export async function PATCH(req: Request) {
     );
   }
 }
+
+
