@@ -1,9 +1,12 @@
+// app/api/bookings/route.ts
 import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "../auth/[...nextauth]/route";
 import { prisma } from "@/lib/prisma";
 import { generateBookingNumber } from "@/lib/utils";
+import { pusherServer } from "@/lib/pusher";
 
+// ----------------- CREATE BOOKING -----------------
 export async function POST(req: Request) {
   try {
     const session = await getServerSession(authOptions);
@@ -41,8 +44,26 @@ export async function POST(req: Request) {
       },
       include: {
         bookingServices: true,
+        shop: { include: { owner: true } },
       },
     });
+
+    // 🔔 Create notification for shop owner
+    const notification = await prisma.notification.create({
+      data: {
+        userId: booking.shop.ownerId,
+        bookingId: booking.id,
+        message: `New booking #${booking.bookingNumber} from ${userInfo.firstName}`,
+        type: "order",
+      },
+    });
+
+    // 🚀 Trigger realtime event
+    await pusherServer.trigger(
+      `user-${booking.shop.ownerId}`,
+      "new-notification",
+      notification
+    );
 
     return NextResponse.json(booking);
   } catch (error) {
@@ -54,6 +75,7 @@ export async function POST(req: Request) {
   }
 }
 
+// ----------------- GET BOOKINGS -----------------
 export async function GET(req: Request) {
   try {
     const session = await getServerSession(authOptions);
@@ -61,7 +83,6 @@ export async function GET(req: Request) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
-    // find owner
     const owner = await prisma.user.findUnique({
       where: { email: session.user.email },
     });
@@ -69,7 +90,6 @@ export async function GET(req: Request) {
       return NextResponse.json({ error: "Owner not found" }, { status: 404 });
     }
 
-    // get shops owned by this user
     const shops = await prisma.laundryShop.findMany({
       where: { ownerId: owner.id },
       select: { id: true },
@@ -80,12 +100,10 @@ export async function GET(req: Request) {
     const bookings = await prisma.booking.findMany({
       where: { shopId: { in: shopIds } },
       include: {
-        customer: { select: { id: true, firstName: true, lastName: true, email: true } },
-        bookingServices: {
-          include: {
-            service: true,
-          },
+        customer: {
+          select: { id: true, firstName: true, lastName: true, email: true },
         },
+        bookingServices: { include: { service: true } },
       },
       orderBy: { createdAt: "desc" },
     });
@@ -93,11 +111,14 @@ export async function GET(req: Request) {
     return NextResponse.json(bookings);
   } catch (error) {
     console.error("Get bookings error:", error);
-    return NextResponse.json({ error: "Failed to fetch bookings" }, { status: 500 });
+    return NextResponse.json(
+      { error: "Failed to fetch bookings" },
+      { status: 500 }
+    );
   }
 }
 
-// PATCH update booking status, services, and/or payment
+// ----------------- UPDATE BOOKING -----------------
 export async function PATCH(req: Request) {
   try {
     const session = await getServerSession(authOptions);
@@ -109,13 +130,9 @@ export async function PATCH(req: Request) {
     const { bookingId, status, paymentStatus, services, total } = body;
 
     if (!bookingId) {
-      return NextResponse.json(
-        { error: "Missing bookingId" },
-        { status: 400 }
-      );
+      return NextResponse.json({ error: "Missing bookingId" }, { status: 400 });
     }
 
-    // Get owner
     const owner = await prisma.user.findUnique({
       where: { email: session.user.email },
     });
@@ -123,7 +140,6 @@ export async function PATCH(req: Request) {
       return NextResponse.json({ error: "Owner not found" }, { status: 404 });
     }
 
-    // Ensure booking belongs to one of the owner's shops
     const shop = await prisma.laundryShop.findFirst({
       where: {
         ownerId: owner.id,
@@ -134,10 +150,12 @@ export async function PATCH(req: Request) {
       return NextResponse.json({ error: "Not allowed" }, { status: 403 });
     }
 
-    // Build update data
     const updateData: any = {};
+    let notifMessage = "";
 
-    if (status) updateData.status = status;
+    if (status) {
+      updateData.status = status;
+    }
 
     if (paymentStatus) {
       updateData.paymentStatus = paymentStatus;
@@ -145,36 +163,54 @@ export async function PATCH(req: Request) {
     }
 
     if (typeof total === "number") {
-      updateData.total = total; // update booking total
+      updateData.total = total;
     }
 
-    // If services are provided, update actual quantities
     if (Array.isArray(services) && services.length > 0) {
-      // Update each bookingService actualQuantity
       for (const s of services) {
         await prisma.bookingService.updateMany({
-          where: {
-            bookingId,
-            serviceId: s.serviceId,
-          },
-          data: {
-            actualQuantity: s.actualQuantity,
-          },
+          where: { bookingId, serviceId: s.serviceId },
+          data: { actualQuantity: s.actualQuantity },
         });
       }
     }
 
-    // Update booking itself
     const updatedBooking = await prisma.booking.update({
       where: { id: bookingId },
       data: updateData,
       include: {
         bookingServices: { include: { service: true } },
-        customer: {
-          select: { id: true, firstName: true, lastName: true, email: true },
-        },
+        customer: true,
       },
     });
+
+    // ✅ Build notification message
+    if (status) {
+      notifMessage = `Your booking #${updatedBooking.bookingNumber} status updated to ${status}`;
+    } else if (paymentStatus) {
+      notifMessage = `Your booking #${updatedBooking.bookingNumber} payment status updated to ${paymentStatus}`;
+    } else if (Array.isArray(services) && services.length > 0) {
+      notifMessage = `Your booking #${updatedBooking.bookingNumber} service quantities were updated.`;
+    }
+
+    // 🔔 Notify customer
+    if (notifMessage) {
+      const notification = await prisma.notification.create({
+        data: {
+          userId: updatedBooking.customerId,
+          bookingId: updatedBooking.id,
+          message: notifMessage,
+          type: status ? "status_update" : "quantity_update",
+        },
+      });
+
+      // 🚀 Trigger realtime event for customer
+      await pusherServer.trigger(
+        `user-${updatedBooking.customerId}`,
+        "new-notification",
+        notification
+      );
+    }
 
     return NextResponse.json(updatedBooking);
   } catch (error) {
@@ -185,5 +221,3 @@ export async function PATCH(req: Request) {
     );
   }
 }
-
-
