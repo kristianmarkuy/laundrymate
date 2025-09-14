@@ -22,6 +22,7 @@ import Link from "next/link";
 type BookingService = {
   service: { name: string };
   quantity: number;
+  actualQuantity: number;
   price: number;
 };
 
@@ -172,15 +173,31 @@ export default function OrdersPage() {
                               >
                                 <span className="text-gray-600">
                                   {bs.service.name} x {bs.quantity}
+                                  {bs.actualQuantity !== undefined && bs.actualQuantity !== null && (
+                                    <> (processed: {bs.actualQuantity})</>
+                                  )}
+                                </span>
+                                <span className="text-gray-900 font-medium">
+                                  ₱{((bs.actualQuantity ?? bs.quantity) * bs.price).toFixed(2)}
                                 </span>
                               </div>
                             ))}
                           </div>
                         </div>
 
+
                         {/* Total */}
                         <div className="pt-3 border-t border-gray-100">
                           <div className="flex justify-between items-center">
+                            <Link href={`/customer/my-orders/${order.id}`} passHref>
+                                <Button 
+                                    variant="outline" 
+                                    size="sm"
+                                    className="w-full h-12 bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 text-white font-semibold rounded-lg hover:text-white"
+                                    >
+                                    View Details
+                                </Button>
+                            </Link>
                             <span className="font-bold text-lg text-gray-900">
                               ₱{order.total}
                             </span>
@@ -188,17 +205,7 @@ export default function OrdersPage() {
                         </div>
                       </CardContent>
 
-                      <CardFooter className="pt-4">
-                        <Link href={`/customer/my-orders/${order.id}`} passHref>
-                            <Button 
-                                variant="outline" 
-                                size="sm"
-                                className="w-full h-12 bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 text-white font-semibold rounded-lg hover:text-white"
-                                >
-                                View Details
-                            </Button>
-                        </Link>
-                      </CardFooter>
+
                     </Card>
                   ))}
                 </div>

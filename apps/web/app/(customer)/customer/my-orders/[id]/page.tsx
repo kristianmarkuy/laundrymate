@@ -50,10 +50,10 @@ export default function OrderDetails() {
           </Link>
 
           <div className="bg-white rounded-lg shadow-sm border p-6">
-            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between mb-4">
+            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between">
               <div>
-                <div className="flex items-center gap-3 mb-2">
-                  <h2 className="text-xl font-bold text-gray-900">
+                <div className="flex items-center gap-3">
+                  <h2 className="font-bold text-gray-900">
                     ORDER NO. {order.bookingNumber}
                   </h2>
                   <span
@@ -125,17 +125,32 @@ export default function OrderDetails() {
                         <div className="font-medium text-gray-900">
                           {bs.service.name}
                         </div>
+
+                        {/* Requested vs Actual message */}
+                        {bs.actualQuantity !== undefined && bs.actualQuantity !== null ? (
+                          <div className="text-sm text-gray-500">
+                            You ordered {bs.quantity}, we processed {bs.actualQuantity}
+                          </div>
+                        ) : (
+                          <div className="text-sm text-gray-500">
+                            You ordered {bs.quantity}
+                          </div>
+                        )}
+
+                        {/* Optional: show individual prices */}
                         <div className="text-sm text-gray-500">
-                          {bs.quantity} × ₱{bs.price}
+                          ₱{bs.price} per quantity
                         </div>
                       </div>
-                      <div className="font-medium text-gray-900">
-                        ₱{(bs.quantity * bs.price).toFixed(2)}
+
+                      <div className="text-right font-medium text-gray-900">
+                        ₱{((bs.actualQuantity ?? bs.quantity) * bs.price).toFixed(2)}
                       </div>
                     </div>
                   ))}
                 </div>
               </div>
+
 
               <div className="space-y-3">
                 <div className="flex justify-between text-lg font-semibold text-gray-900 pt-3 border-t border-gray-200">
@@ -145,7 +160,7 @@ export default function OrderDetails() {
               </div>
 
               {/* Notes */}
-              <div className="mt-8 pt-6 border-t border-gray-200">
+              <div className="mt-4 pt-6 border-t border-gray-200">
                 <h4 className="font-medium text-gray-900 mb-2">Order Notes</h4>
                 <div className="text-sm text-gray-500 py-4">
                   {order.instructions || "No additional notes for this order."}
