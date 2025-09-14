@@ -55,7 +55,6 @@ export default function ProfilePage() {
       setLoading(false);
     } else {
       const err = await res.json();
-      alert("Update failed: " + err.error);
       toast({
         title: "Update Error",
         description: err.error + "Please Try Again.",
