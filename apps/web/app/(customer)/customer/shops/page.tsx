@@ -1,9 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { MapPin } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
 import ShopCard from "@/components/ShopCard";
 import { useSession } from "next-auth/react";
@@ -18,6 +16,7 @@ type Service = {
   price: number;
   unit: string;
 };
+
 interface Shop {
   id: string;
   name: string;
@@ -26,6 +25,13 @@ interface Shop {
   address: string;
   openingHours: string;
   services: Service[];
+  owner: {
+    id: string;
+    firstName: string;
+    lastName: string;
+    email: string;
+    mobileNumber?: string | null;
+  };
 }
 
 interface Barangay {
@@ -38,31 +44,29 @@ interface Barangay {
 export default function LaundryMateApp() {
   const { data: session } = useSession();
   const [activeView, setActiveView] = useState<"map" | "list">("map");
-  const [searchShop, setSearchShop] = useState("");
   const [selectedBrgy, setSelectedBrgy] = useState<Barangay | null>(null);
 
   const {
     data: shopList,
     isLoading,
     error,
+    refetch,
   } = useQuery<Shop[]>({
     queryKey: ["shops"],
     queryFn: async () => {
       const res = await fetch("/api/shop");
-      if (!res.ok) {
-        throw new Error("Failed to fetch shops");
-      }
+      if (!res.ok) throw new Error("Failed to fetch shops");
       return res.json();
     },
+    staleTime: 0,
+    refetchOnWindowFocus: true,
   });
 
   const { data: brgyList } = useQuery<Barangay[]>({
     queryKey: ["brgys"],
     queryFn: async () => {
       const res = await fetch("/api/barangays");
-      if (!res.ok) {
-        throw new Error("Failed to fetch brgys");
-      }
+      if (!res.ok) throw new Error("Failed to fetch brgys");
       return res.json();
     },
   });
@@ -71,6 +75,16 @@ export default function LaundryMateApp() {
     const brgy = brgyList?.find((b) => b.id === Number(id)) || null;
     setSelectedBrgy(brgy);
   };
+
+  // Filter only shops with complete info
+  const filteredShops = (shopList ?? []).filter(
+    (shop) =>
+      shop.name?.trim() !== "" &&
+      shop.address?.trim() !== "" &&
+      shop.services?.length > 0 &&
+      (!selectedBrgy ||
+        shop.address?.toLowerCase().includes(selectedBrgy.name?.toLowerCase() || ""))
+  );
 
   return (
     <div className="flex min-h-screen bg-gray-50">
@@ -81,6 +95,7 @@ export default function LaundryMateApp() {
         </h2>
         <p className="text-gray-600 mt-1 mb-2">Have a nice day</p>
 
+        {/* Barangay Filter */}
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
           <Card>
             <CardContent className="p-6">
@@ -145,33 +160,40 @@ export default function LaundryMateApp() {
             ) : activeView === "map" ? (
               <div className="relative w-full h-full rounded-lg overflow-hidden bg-gradient-to-br from-blue-100 to-blue-200">
                 <ShopMap
-                  center={selectedBrgy
+                  center={
+                    selectedBrgy
                       ? [selectedBrgy.latitude, selectedBrgy.longitude]
-                      : null}
+                      : null
+                  }
                   position={null}
                   setPosition={() => {}}
                   setAddress={() => {}}
                   editable={false}
-                  shops={shopList ?? []}
+                  shops={filteredShops}
                 />
               </div>
             ) : (
-                <div className="p-6 h-full overflow-y-auto">
-                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                    {shopList && shopList.length >= 0 ? (
-                      (selectedBrgy
-                        ? shopList.filter((shop) =>
-                            shop.address?.toLowerCase().includes(selectedBrgy.name.toLowerCase())
-                          )
-                        : shopList
-                      ).map((shop) => (
-                        <ShopCard key={shop.id} shop={shop} />
-                      ))
-                    ) : (
-                      <p className="text-gray-500">No shops found.</p>
-                    )}
-                  </div>
+              <div className="p-6 h-full overflow-y-auto">
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                  {filteredShops.length > 0 ? (
+                    filteredShops.map((shop) => (
+                      <ShopCard
+                        key={shop.id}
+                        shop={{
+                          id: shop.id,
+                          name: shop.name,
+                          image: (shop as any).image, // if image exists
+                          address: shop.address,
+                          openingHours: shop.openingHours,
+                          services: shop.services,
+                        }}
+                      />
+                    ))
+                  ) : (
+                    <p className="text-gray-500">No shops found.</p>
+                  )}
                 </div>
+              </div>
             )}
           </CardContent>
         </Card>
