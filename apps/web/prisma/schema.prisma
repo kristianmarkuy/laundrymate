@@ -30,6 +30,8 @@ model User {
   Booking Booking[]
 
   Notification Notification[]
+
+  Review Review[]
 }
 
 model LaundryShop {
@@ -46,6 +48,9 @@ model LaundryShop {
   createdAt   DateTime  @default(now())
   updatedAt   DateTime  @updatedAt
 
+  averageRating  Float     @default(0)  // ⭐ shop rating
+  reviewCount    Int       @default(0)  // 📊 number of reviews
+
   // Relation
   ownerId     String   @unique
   owner       User     @relation(fields: [ownerId], references: [id])
@@ -53,6 +58,8 @@ model LaundryShop {
   // ratings     Rating[]
   services    Service[]
   Booking Booking[]
+
+  Review Review[]
 }
 
 model Barangay {
@@ -126,6 +133,7 @@ model BookingServiceUpdate {
 
   bookingService BookingService @relation(fields: [bookingServiceId], references: [id])
 }
+
 model Notification {
   id        String   @id @default(cuid())
   userId    String   // recipient
@@ -139,3 +147,15 @@ model Notification {
   booking   Booking? @relation(fields: [bookingId], references: [id])
 }
 
+model Review {
+  id         String   @id @default(cuid())
+  shopId     String
+  shop       LaundryShop @relation(fields: [shopId], references: [id])
+
+  customerId String
+  customer   User     @relation(fields: [customerId], references: [id])
+
+  rating     Int      // 1–5
+  comment    String?
+  createdAt  DateTime @default(now())
+}
