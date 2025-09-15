@@ -30,10 +30,18 @@ export default function SideNav() {
   useEffect(() => {
     if (session?.user?.id) {
       fetch("/api/notification")
-        .then((res) => res.json())
-        .then((data) => {
-          const unread = data.filter((n: any) => !n.read).length;
+        .then(async (res) => {
+          if (!res.ok) throw new Error("Failed to fetch notifications");
+          const text = await res.text(); // get raw response
+          return text ? JSON.parse(text) : []; // fallback to empty array
+        })
+        .then((data: any[]) => {
+          const unread = data.filter((n) => !n.read).length;
           setUnreadCount(unread);
+        })
+        .catch((err) => {
+          console.error("Error fetching notifications:", err);
+          setUnreadCount(0);
         });
     }
   }, [session]);
