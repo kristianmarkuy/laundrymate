@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { Search, ChevronLeft, ChevronRight } from "lucide-react";
+import { Search } from "lucide-react";
 import Loader from "@/components/Loader";
 
 type Customer = {
@@ -56,10 +56,22 @@ export default function CustomersPage() {
 
   // Sort customers
   const sortedCustomers = [...filteredCustomers].sort((a, b) => {
-    if (sortBy === "Newest") return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
-    if (sortBy === "Oldest") return new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime();
-    if (sortBy === "Name A-Z") return `${a.firstName} ${a.lastName}`.localeCompare(`${b.firstName} ${b.lastName}`);
-    if (sortBy === "Name Z-A") return `${b.firstName} ${b.lastName}`.localeCompare(`${a.firstName} ${a.lastName}`);
+    if (sortBy === "Newest")
+      return (
+        new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+      );
+    if (sortBy === "Oldest")
+      return (
+        new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime()
+      );
+    if (sortBy === "Name A-Z")
+      return `${a.firstName} ${a.lastName}`.localeCompare(
+        `${b.firstName} ${b.lastName}`
+      );
+    if (sortBy === "Name Z-A")
+      return `${b.firstName} ${b.lastName}`.localeCompare(
+        `${a.firstName} ${a.lastName}`
+      );
     return 0;
   });
 
@@ -96,52 +108,80 @@ export default function CustomersPage() {
           </div>
         </div>
 
-        {/* Table */}
+        {/* Table / Cards */}
         <div className="bg-white rounded-lg shadow-sm border border-gray-200 overflow-hidden">
           {loading ? (
-            <Loader />
-          ) : (
-            <div className="hidden md:block overflow-x-auto">
-              <table className="w-full">
-                <thead className="bg-gray-50 border-b border-gray-200">
-                  <tr>
-                    <th className="px-6 py-4 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                      Customer Name
-                    </th>
-                    <th className="px-6 py-4 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                      Phone Number
-                    </th>
-                    <th className="px-6 py-4 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                      Email
-                    </th>
-                    <th className="px-6 py-4 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                      Bookings
-                    </th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-gray-200">
-                  {sortedCustomers.map((c) => (
-                    <tr key={c.id} className="hover:bg-gray-50 transition-colors duration-150">
-                      <td className="px-6 py-4 text-sm font-medium text-gray-900">
-                        {c.firstName} {c.lastName}
-                      </td>
-                      <td className="px-6 py-4 text-sm text-gray-600">
-                        {c.mobileNumber || "-"}
-                      </td>
-                      <td className="px-6 py-4 text-sm text-gray-600">
-                        {c.email}
-                      </td>
-                      <td className="px-6 py-4 text-sm text-gray-600">
-                        {c.Booking.length} orders
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+            <div className="p-20 flex justify-center">
+              <Loader />
             </div>
+          ) : (
+            <>
+              {/* Desktop Table */}
+              <div className="hidden md:block overflow-x-auto">
+                <table className="w-full">
+                  <thead className="bg-gray-50 border-b border-gray-200">
+                    <tr>
+                      <Th>Customer Name</Th>
+                      <Th>Phone Number</Th>
+                      <Th>Email</Th>
+                      <Th>Bookings</Th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-gray-200">
+                    {sortedCustomers.map((c) => (
+                      <tr
+                        key={c.id}
+                        className="hover:bg-gray-50 transition-colors duration-150"
+                      >
+                        <td className="px-6 py-4 text-sm font-medium text-gray-900">
+                          {c.firstName} {c.lastName}
+                        </td>
+                        <td className="px-6 py-4 text-sm text-gray-600">
+                          {c.mobileNumber || "-"}
+                        </td>
+                        <td className="px-6 py-4 text-sm text-gray-600">
+                          {c.email}
+                        </td>
+                        <td className="px-6 py-4 text-sm text-gray-600">
+                          {c.Booking.length} orders
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+
+              {/* Mobile Cards */}
+              <div className="md:hidden divide-y divide-gray-200">
+                {sortedCustomers.map((c) => (
+                  <div key={c.id} className="p-4 bg-white">
+                    <div className="flex justify-between items-center mb-2">
+                      <p className="text-sm font-semibold text-gray-900">
+                        {c.firstName} {c.lastName}
+                      </p>
+                      <span className="text-xs text-gray-500">
+                        {c.Booking.length} orders
+                      </span>
+                    </div>
+                    <p className="text-xs text-gray-600 mb-1">
+                      📞 {c.mobileNumber || "N/A"}
+                    </p>
+                    <p className="text-xs text-gray-600 truncate">✉️ {c.email}</p>
+                  </div>
+                ))}
+              </div>
+            </>
           )}
         </div>
       </main>
     </div>
+  );
+}
+
+function Th({ children }: { children: React.ReactNode }) {
+  return (
+    <th className="px-6 py-4 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+      {children}
+    </th>
   );
 }
