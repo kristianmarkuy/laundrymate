@@ -127,7 +127,7 @@ export async function PATCH(req: Request) {
     }
 
     const body = await req.json();
-    const { bookingId, status, paymentStatus, services, total } = body;
+    const { bookingId, status, paymentStatus, services, total, ownersNote } = body;
 
     if (!bookingId) {
       return NextResponse.json({ error: "Missing bookingId" }, { status: 400 });
@@ -166,6 +166,10 @@ export async function PATCH(req: Request) {
       updateData.total = total;
     }
 
+    if (typeof ownersNote === "string") {
+      updateData.ownersNote = ownersNote; // 👈 save the note
+    }
+
     if (Array.isArray(services) && services.length > 0) {
       for (const s of services) {
         await prisma.bookingService.updateMany({
@@ -184,11 +188,12 @@ export async function PATCH(req: Request) {
       },
     });
 
-    // ✅ Build notification message
     if (status) {
       notifMessage = `Your booking #${updatedBooking.bookingNumber} status updated to ${status}`;
     } else if (paymentStatus) {
       notifMessage = `Your booking #${updatedBooking.bookingNumber} payment status updated to ${paymentStatus}`;
+    } else if (typeof ownersNote === "string") {
+      notifMessage = `Your booking #${updatedBooking.bookingNumber} has a new note: "${ownersNote}"`; ;
     } else if (Array.isArray(services) && services.length > 0) {
       notifMessage = `Your booking #${updatedBooking.bookingNumber} service quantities were updated.`;
     }
