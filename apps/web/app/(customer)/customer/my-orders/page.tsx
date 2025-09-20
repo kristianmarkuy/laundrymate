@@ -82,10 +82,6 @@ export default function OrdersPage() {
     return bookings;
   };
 
-  if (loading) {
-    return <Loader />;
-  }
-
   return (
     <div className="min-h-screen bg-gray-50 flex">
       <div className="flex-1 md:ml-0">
@@ -209,7 +205,11 @@ export default function OrdersPage() {
                     </Card>
                   ))}
                 </div>
-                {filterBookings(tab).length === 0 && (
+                {loading ? (
+                  <div className="flex items-center justify-center h-full">
+                    <Loader />
+                  </div>
+                ) : !loading && filterBookings(tab).length === 0 && bookings.length === 0 ? (
                   <div className="text-center py-12">
                     <Package className="w-16 h-16 text-gray-300 mx-auto mb-4" />
                     <h3 className="text-lg font-medium text-gray-900 mb-2">
@@ -219,7 +219,7 @@ export default function OrdersPage() {
                       Your {tab !== "all" ? tab : ""} bookings will appear here.
                     </p>
                   </div>
-                )}
+                ) : null}
               </TabsContent>
             ))}
           </Tabs>
