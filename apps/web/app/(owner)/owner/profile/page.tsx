@@ -10,6 +10,7 @@ import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { toast } from "@/hooks/use-toast";
 import { Textarea } from "@/components/ui/textarea";
 import dynamic from "next/dynamic";
+import { useQueryClient } from "@tanstack/react-query";
 
 type UserInfo = {
   id: string;
@@ -33,6 +34,7 @@ type ShopForm = {
 };
 
 export default function ProfilePage() {
+  const queryClient = useQueryClient();
   const [user, setUser] = useState<UserInfo | null>(null);
   const [activeTab, setActiveTab] = useState("profile");
   const [isEditing, setIsEditing] = useState(false);
@@ -119,9 +121,8 @@ export default function ProfilePage() {
     });
 
     if (res.ok) {
-      setLoading(false);
-      setIsShopEditing(false);
       const updated = await res.json();
+
       toast({
         title: "Shop updated",
         description: "Your shop details were saved successfully.",
@@ -135,6 +136,11 @@ export default function ProfilePage() {
         openingHours: updated.openingHours ?? "",
         position: updated.latitude && updated.longitude ? [updated.latitude, updated.longitude] : null,
       });
+
+      queryClient.invalidateQueries({ queryKey: ["shops"] });
+
+      setLoading(false);
+      setIsShopEditing(false);
     } else {
       toast({
         title: "Update failed",
