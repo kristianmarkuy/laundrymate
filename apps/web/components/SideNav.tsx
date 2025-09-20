@@ -11,12 +11,17 @@ import {
   LayoutDashboard,
   ChartNoAxesCombined,
   WashingMachine,
+  Menu,
+  X,
 } from "lucide-react";
 import { signOut, useSession } from "next-auth/react";
 import { useState, useEffect } from "react";
 import NotificationModal from "@/components/NotificationModal";
 import { Badge } from "@/components/ui/badge";
 import Pusher from "pusher-js";
+import { motion, AnimatePresence } from "framer-motion";
+import Image  from "next/image";
+import LMlogo from "@/public/images/logo.png";
 
 export default function SideNav() {
   const { data: session } = useSession();
@@ -25,6 +30,7 @@ export default function SideNav() {
 
   const [notifOpen, setNotifOpen] = useState(false);
   const [unreadCount, setUnreadCount] = useState(0);
+  const [mobileOpen, setMobileOpen] = useState(false);
 
   // fetch unread count on mount
   useEffect(() => {
@@ -32,17 +38,14 @@ export default function SideNav() {
       fetch("/api/notification")
         .then(async (res) => {
           if (!res.ok) throw new Error("Failed to fetch notifications");
-          const text = await res.text(); // get raw response
-          return text ? JSON.parse(text) : []; // fallback to empty array
+          const text = await res.text();
+          return text ? JSON.parse(text) : [];
         })
         .then((data: any[]) => {
           const unread = data.filter((n) => !n.read).length;
           setUnreadCount(unread);
         })
-        .catch((err) => {
-          console.error("Error fetching notifications:", err);
-          setUnreadCount(0);
-        });
+        .catch(() => setUnreadCount(0));
     }
   }, [session]);
 
@@ -55,8 +58,8 @@ export default function SideNav() {
     });
 
     const channel = pusher.subscribe(`user-${session.user.id}`);
-    channel.bind("new-notification", (data: any) => {
-      setUnreadCount((prev) => prev + 1); // increment unread count
+    channel.bind("new-notification", () => {
+      setUnreadCount((prev) => prev + 1);
     });
 
     return () => {
@@ -81,61 +84,139 @@ export default function SideNav() {
     { name: "Profile", icon: User, href: "/owner/profile" },
   ];
 
-  const navigationItems = session?.user.role === "business" ? ownerNav : customerNav;
+  const navigationItems =
+    session?.user.role === "business" ? ownerNav : customerNav;
+
+  const NavLinks = () => (
+    <nav className="space-y-2">
+      {navigationItems.map((item) => {
+        const isActive = pathname.startsWith(item.href);
+        return (
+          <button
+            key={item.name}
+            onClick={() => {
+              router.push(item.href);
+              setMobileOpen(false); // close drawer on click
+            }}
+            className={`w-full flex items-center space-x-3 px-4 py-3 text-left text-sm transition-colors ${
+              isActive
+                ? "bg-pink-100 text-accentPink border-r-4 rounded-md border-accentPink"
+                : "text-gray-600 hover:bg-pink-100"
+            }`}
+          >
+            <item.icon size={20} />
+            <span className="font-medium">{item.name}</span>
+          </button>
+        );
+      })}
+
+      {/* 🔔 Notifications */}
+      <button
+        onClick={() => setNotifOpen(true)}
+        className="relative w-full flex items-center space-x-3 px-4 py-3 text-left text-sm text-gray-600 hover:bg-pink-100 transition-colors"
+      >
+        <Bell size={20} />
+        <span className="font-medium">Notifications</span>
+        {unreadCount > 0 && (
+          <Badge className="ml-auto bg-red-500 text-white">{unreadCount}</Badge>
+        )}
+      </button>
+
+      <button
+        onClick={() => signOut({ callbackUrl: "/login" })}
+        className="w-full flex items-center space-x-3 px-4 py-3 text-left text-sm text-gray-600 hover:bg-pink-100 transition-colors"
+      >
+        <LogOut size={20} />
+        <span className="font-medium">Logout</span>
+      </button>
+    </nav>
+  );
 
   return (
-    <div className="w-64 bg-white h-screen">
-      <div className="p-6 border-b">
-        <h1 className="text-2xl font-bold bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 bg-clip-text text-transparent">
-          Laundry Mate
-        </h1>
+    <>
+      {/* Mobile menu toggle (fixed to edge) */}
+      <button
+        onClick={() => setMobileOpen(!mobileOpen)}
+        className="fixed top-4 right-4 z-50 md:hidden p-2 bg-white rounded-full shadow-lg"
+      >
+        <AnimatePresence mode="wait" initial={false}>
+          {mobileOpen ? (
+            <motion.div
+              key="close"
+              initial={{ opacity: 0, rotate: -90, scale: 0.8 }}
+              animate={{ opacity: 1, rotate: 0, scale: 1 }}
+              exit={{ opacity: 0, rotate: 90, scale: 0.8 }}
+              transition={{ duration: 0.2 }}
+            >
+              <X size={28} />
+            </motion.div>
+          ) : (
+            <motion.div
+              key="menu"
+              initial={{ opacity: 0, rotate: 90, scale: 0.8 }}
+              animate={{ opacity: 1, rotate: 0, scale: 1 }}
+              exit={{ opacity: 0, rotate: -90, scale: 0.8 }}
+              transition={{ duration: 0.2 }}
+            >
+              <Menu size={28} />
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </button>
+
+      {/* Sidebar (desktop) */}
+      <div className="hidden md:flex md:flex-col w-64 bg-white h-screen">
+        <div className="p-4 border-b">
+          <Image
+            src={LMlogo}
+            alt="Laundry Mate Logo"
+            className="mb-2"
+          />
+        </div>
+        <NavLinks />
       </div>
 
-      <nav className="space-y-2">
-        {navigationItems.map((item) => {
-          const isActive = pathname.startsWith(item.href);
-          return (
-            <button
-              key={item.name}
-              onClick={() => router.push(item.href)}
-              className={`w-full flex items-center space-x-3 px-4 py-3 text-left transition-colors ${
-                isActive
-                  ? "bg-pink-100 text-accentPink border-r-4 border-accentPink"
-                  : "text-gray-600 hover:bg-pink-100"
-              }`}
+      {/* Mobile drawer with animation */}
+      <AnimatePresence>
+        {mobileOpen && (
+          <>
+            {/* Overlay */}
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.2 }}
+              className="fixed inset-0 z-40 bg-black/40"
+              onClick={() => setMobileOpen(false)}
+            />
+
+            {/* Drawer */}
+            <motion.div
+              initial={{ x: "-100%" }}
+              animate={{ x: 0 }}
+              exit={{ x: "-100%" }}
+              transition={{ type: "tween", duration: 0.3 }}
+              className="fixed left-0 top-0 z-50 w-64 h-full bg-white shadow-lg"
             >
-              <item.icon size={20} />
-              <span className="font-medium">{item.name}</span>
-            </button>
-          );
-        })}
+              <div className="p-4 border-b">
+                <Image
+                  src={LMlogo}
+                  alt="Laundry Mate Logo"
+                  className="mb-2"
+                />
+              </div>
+              <NavLinks />
+            </motion.div>
+          </>
+        )}
+      </AnimatePresence>
 
-        {/* 🔔 Notifications */}
-        <button
-          onClick={() => setNotifOpen(true)}
-          className="relative w-full flex items-center space-x-3 px-4 py-3 text-left text-gray-600 hover:bg-pink-100 transition-colors"
-        >
-          <Bell size={20} />
-          <span className="font-medium">Notifications</span>
-          {unreadCount > 0 && (
-            <Badge className="ml-auto bg-red-500 text-white">{unreadCount}</Badge>
-          )}
-        </button>
-
-        <button
-          onClick={() => signOut({ callbackUrl: "/login" })}
-          className="w-full flex items-center space-x-3 px-4 py-3 text-left text-gray-600 hover:bg-pink-100 transition-colors"
-        >
-          <LogOut size={20} />
-          <span className="font-medium">Logout</span>
-        </button>
-      </nav>
-
+      {/* Notifications Modal */}
       <NotificationModal
         open={notifOpen}
         onOpenChange={setNotifOpen}
         onClearUnread={() => setUnreadCount(0)}
       />
-    </div>
+    </>
   );
 }
