@@ -46,6 +46,7 @@ export type Booking = {
   createdAt: string
   paymentStatus: "UNPAID" | "PAID" | "PARTIAL"
   bookingNumber: string
+  ownersNote?: string
 }
 
 export function mapBooking(b: any): Booking {
@@ -65,6 +66,7 @@ export function mapBooking(b: any): Booking {
     createdAt: new Date(b.createdAt).toLocaleString(),
     paymentStatus: b.paymentStatus,
     bookingNumber: b.bookingNumber,
+    ownersNote: b.ownersNote,
   }
 }
 
