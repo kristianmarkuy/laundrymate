@@ -1,34 +1,29 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import type { Prisma } from "@prisma/client";
 
-type Service = {
-  id: string;
-  name: string;
-  category: string;
-  price: number;
-  unit: string;
-};
-
-type Owner = {
-  id: string;
-  firstName: string;
-  lastName: string;
-  email: string;
-  mobileNumber?: string | null;
-};
-
-type Shop = {
-  id: string;
-  name: string;
-  address: string;
-  latitude: number | null;
-  longitude: number | null;
-  openingHours: string | null;
-  services: Service[];
-  owner: Owner;
-  createdAt: string;
-  updatedAt: string;
-};
+type LaundryShopWithRelations = Prisma.LaundryShopGetPayload<{
+  include: {
+    owner: {
+      select: {
+        id: true;
+        firstName: true;
+        lastName: true;
+        email: true;
+        mobileNumber: true;
+      };
+    };
+    services: {
+      select: {
+        id: true;
+        name: true;
+        category: true;
+        price: true;
+        unit: true;
+      };
+    };
+  };
+}>;
 
 export async function GET() {
   try {
@@ -63,23 +58,24 @@ export async function GET() {
       },
     });
 
-    // Serialize Dates to ISO strings
-    const safeShops: Shop[] = shops.map(shop => ({
-      id: shop.id,
-      name: shop.name,
-      address: shop.address,
-      latitude: shop.latitude,
-      longitude: shop.longitude,
-      openingHours: shop.openingHours,
-      services: shop.services,
-      owner: shop.owner,
+    // Serialize dates safely
+    const safeShops = shops.map((shop) => ({
+      ...shop,
       createdAt: shop.createdAt.toISOString(),
       updatedAt: shop.updatedAt.toISOString(),
-    }));
+    })) satisfies Array<
+      Omit<LaundryShopWithRelations, "createdAt" | "updatedAt"> & {
+        createdAt: string;
+        updatedAt: string;
+      }
+    >;
 
-    return NextResponse.json(safeShops);
+    return NextResponse.json({ data: safeShops });
   } catch (err) {
     console.error("Error fetching laundry shops:", err);
-    return NextResponse.json({ error: "Failed to fetch shops" }, { status: 500 });
+    return NextResponse.json(
+      { error: "Failed to fetch shops" },
+      { status: 500 }
+    );
   }
 }
