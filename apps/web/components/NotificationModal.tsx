@@ -7,7 +7,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Button } from "@/components/ui/button";
+import { Loader2 } from "lucide-react";
 
 interface Notification {
   id: string;
@@ -27,76 +27,87 @@ export default function NotificationModal({
   onClearUnread: () => void;
 }) {
   const [notifications, setNotifications] = useState<Notification[]>([]);
+  const [loading, setLoading] = useState(false);
 
   useEffect(() => {
-    if (open) {
-      fetch("/api/notification")
-        .then((res) => res.json())
-        .then((data: Notification[]) => {
-          setNotifications(data);
+    if (!open) return;
 
-          // collect unread IDs
-          const unreadIds = data.filter((n) => !n.read).map((n) => n.id);
+    const fetchNotifications = async () => {
+      setLoading(true);
+      try {
+        const res = await fetch("/api/notification");
+        const data: Notification[] = await res.json();
+        setNotifications(data);
+        setLoading(false);
 
-          if (unreadIds.length > 0) {
-            fetch("/api/notification", {
-              method: "PATCH",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({ notificationIds: unreadIds }),
-            }).then(() => {
-              setNotifications((prev) =>
-                prev.map((n) =>
-                  unreadIds.includes(n.id) ? { ...n, read: true } : n
-                )
-              );
-              onClearUnread();
-            });
-          }
-        });
-    }
+        const unreadIds = data.filter((n) => !n.read).map((n) => n.id);
+
+        if (unreadIds.length > 0) {
+          await fetch("/api/notification", {
+            method: "PATCH",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ notificationIds: unreadIds }),
+          });
+          setNotifications((prev) =>
+            prev.map((n) =>
+              unreadIds.includes(n.id) ? { ...n, read: true } : n
+            )
+          );
+          onClearUnread();
+        }
+      } catch (err) {
+        console.error("Failed to fetch notifications:", err);
+        setLoading(false);
+      }
+    };
+
+    fetchNotifications();
   }, [open, onClearUnread]);
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-md rounded-2xl z-50 shadow-xl border border-gray-200 bg-white">
-        <DialogHeader>
-          <DialogTitle className="text-xl font-semibold text-gray-900">
+      <DialogContent className="max-w-md rounded-xl z-50 shadow-lg border border-gray-200 bg-white">
+        <DialogHeader className="bg-gradient-to-r from-purple-500 to-indigo-500 rounded-t-xl px-4 py-3">
+          <DialogTitle className="text-lg font-semibold text-white">
             Notifications
           </DialogTitle>
         </DialogHeader>
 
-        <div className="space-y-3 max-h-80 overflow-y-auto mt-2">
-          {notifications.length === 0 && (
-            <p className="text-sm text-gray-500 text-center py-10">
-              No notifications yet.
-            </p>
+        <div className="space-y-3 max-h-80 overflow-y-auto p-3">
+          {loading && (
+            <div className="flex items-center justify-center h-40">
+              <Loader2 className="animate-spin h-6 w-6 text-gray-500" />
+            </div>
+          )}
+
+          {!loading && notifications.length === 0 && (
+            <div className="flex flex-col items-center justify-center h-40 text-center">
+              <p className="text-sm text-gray-500">
+                You're all caught up 🎉
+              </p>
+            </div>
           )}
 
           {notifications.map((n) => (
             <div
               key={n.id}
-              className={`p-4 rounded-lg border transition-all duration-200 ${
+              className={`p-4 rounded-lg border-l-4 transition-all duration-200 ${
                 n.read
-                  ? "bg-white border-gray-200 hover:bg-gray-50"
-                  : "bg-blue-50 border-blue-200 shadow-md"
+                  ? "bg-gray-50 border-gray-300 hover:bg-gray-100"
+                  : "bg-blue-50 border-blue-500 shadow-sm"
               }`}
             >
-              <p className="text-sm text-gray-800">{n.message}</p>
-              <p className="text-xs text-gray-400 mt-1">
-                {new Date(n.createdAt).toLocaleString()}
+              <p className="text-sm font-medium text-gray-800">{n.message}</p>
+              <p className="text-xs text-gray-500 mt-1">
+                {new Date(n.createdAt).toLocaleString("en-US", {
+                  month: "short",
+                  day: "numeric",
+                  hour: "numeric",
+                  minute: "numeric",
+                })}
               </p>
             </div>
           ))}
-        </div>
-
-        <div className="flex justify-end mt-4">
-          <Button
-            variant="outline"
-            className="hover:bg-gray-100 transition-colors"
-            onClick={() => onOpenChange(false)}
-          >
-            Close
-          </Button>
         </div>
       </DialogContent>
     </Dialog>
