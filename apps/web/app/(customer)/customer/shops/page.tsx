@@ -50,13 +50,13 @@ export default function LaundryMateApp() {
     data: shopList,
     isLoading,
     error,
-    refetch,
   } = useQuery<Shop[]>({
     queryKey: ["shops"],
     queryFn: async () => {
       const res = await fetch("/api/shop");
       if (!res.ok) throw new Error("Failed to fetch shops");
-      return res.json();
+      const json = await res.json();
+      return json.data;
     },
     staleTime: 0,
     refetchOnWindowFocus: true,
@@ -81,14 +81,13 @@ export default function LaundryMateApp() {
     (shop) =>
       shop.name?.trim() !== "" &&
       shop.address?.trim() !== "" &&
-      shop.services?.length > 0 &&
       (!selectedBrgy ||
         shop.address?.toLowerCase().includes(selectedBrgy.name?.toLowerCase() || ""))
   );
 
   return (
-    <div className="flex min-h-screen bg-gray-50">
-      <div className="flex-1 p-8">
+    <div className="flex min-h-screen bg-gray-50 text-sm">
+      <div className="flex-1 p-4">
         {/* Header */}
         <h2 className="text-2xl font-bold text-gray-900">
           Hello, {session?.user?.firstName}
@@ -98,8 +97,8 @@ export default function LaundryMateApp() {
         {/* Barangay Filter */}
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
           <Card>
-            <CardContent className="p-6">
-              <h3 className="text-base font-semibold text-gray-900 mb-2">
+            <CardContent className="p-4">
+              <h3 className="font-semibold text-gray-900 mb-2">
                 Search By Barangay
               </h3>
               <div className="flex space-x-3">
@@ -125,23 +124,23 @@ export default function LaundryMateApp() {
         {/* View Toggle */}
         <div className="flex space-x-2 mb-4">
           <Button
-            variant={activeView === "map" ? "default" : "outline"}
+            variant="default"
             onClick={() => setActiveView("map")}
             className={`${
               activeView === "map"
-                ? "bg-gray-900 text-white hover:bg-gray-800"
-                : "border-gray-300 text-gray-700 hover:bg-gray-50"
+                ? "bg-purple-600 text-white hover:bg-purple-800"
+                : "bg-blue-600 text-white hover:text-white hover:bg-blue-800"
             }`}
           >
             Map View
           </Button>
           <Button
-            variant={activeView === "list" ? "default" : "outline"}
+            variant="default"
             onClick={() => setActiveView("list")}
             className={`${
               activeView === "list"
-                ? "bg-gray-900 text-white hover:bg-gray-800"
-                : "border-gray-300 text-gray-700 hover:bg-gray-50"
+                ? "bg-purple-600 text-white hover:bg-purple-800"
+                : "bg-blue-600 text-white hover:text-white hover:bg-blue-800"
             }`}
           >
             List View
@@ -152,7 +151,9 @@ export default function LaundryMateApp() {
         <Card className="h-[600px]">
           <CardContent className="p-0 h-full">
             {isLoading ? (
-              <Loader />
+              <div className="flex items-center justify-center h-full">
+                <Loader />
+              </div>
             ) : error instanceof Error ? (
               <div className="flex items-center justify-center h-full">
                 <p className="text-red-500">Error: {error.message}</p>
@@ -185,7 +186,7 @@ export default function LaundryMateApp() {
                           image: (shop as any).image, // if image exists
                           address: shop.address,
                           openingHours: shop.openingHours,
-                          services: shop.services,
+                          services: shop.services.length > 0 ? shop.services : [{ id: "0", name: "No services listed", category: "-", price: 0, unit: "" }],
                         }}
                       />
                     ))
