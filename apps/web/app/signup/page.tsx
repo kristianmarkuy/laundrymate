@@ -22,6 +22,8 @@ import {
   RegistrationFormData
 } from "@/lib/validation";
 import { useRouter } from "next/navigation";
+import { toast } from '@/hooks/use-toast';
+
 
 export default function RegistrationPage() {
   const router = useRouter();
@@ -50,6 +52,10 @@ export default function RegistrationPage() {
       });
 
       if (res.ok) {
+        toast({
+          title: "Registration Successful",
+          description: "You can now log in with your credentials.",
+        });
         reset();
         setLoading(false);
         router.push("/login")
@@ -58,6 +64,11 @@ export default function RegistrationPage() {
         console.error(error);
         setLoading(false);
         setError(error.message);
+        toast({
+          title: "Registration Failed",
+          description: error.message || "Something went wrong. Please try again.",
+          variant: "destructive",
+        });
       }
     } catch (err) {
       console.error(err);
