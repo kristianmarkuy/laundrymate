@@ -99,6 +99,7 @@ model Booking {
   createdAt      DateTime         @default(now())
   updatedAt      DateTime         @updatedAt
   bookingNumber  String           @unique
+  ownersNote     String?
 
   paymentStatus  String?           @default("UNPAID") // UNPAID | PAID | PARTIAL
   paymentDate    DateTime?
