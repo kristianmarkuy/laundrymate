@@ -12,7 +12,6 @@ import {
   Package,
 } from "lucide-react";
 import Loader from "@/components/Loader";
-import { Button } from "@/components/ui/button";
 import Link from "next/link";
 
 const statusColors: Record<string, string> = {
@@ -53,9 +52,9 @@ export default function OrderDetails() {
             <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between">
               <div>
                 <div className="flex items-center gap-3">
-                  <h2 className="font-bold text-gray-900">
+                  <p className="text-sm font-bold text-gray-900">
                     ORDER NO. {order.bookingNumber}
-                  </h2>
+                  </p>
                   <span
                     className={`px-3 py-1 text-sm font-medium rounded-full text-white ${
                       statusColors[order.status] || "bg-gray-600"
@@ -64,7 +63,7 @@ export default function OrderDetails() {
                     {order.status}
                   </span>
                 </div>
-                <p className="text-gray-600">
+                <p className="text-gray-600 text-sm">
                   Placed on {new Date(order.createdAt).toLocaleString()}
                 </p>
               </div>
@@ -151,7 +150,6 @@ export default function OrderDetails() {
                 </div>
               </div>
 
-
               <div className="space-y-3">
                 <div className="flex justify-between text-lg font-semibold text-gray-900 pt-3 border-t border-gray-200">
                   <span>Total</span>
@@ -160,12 +158,21 @@ export default function OrderDetails() {
               </div>
 
               {/* Notes */}
-              <div className="mt-4 pt-6 border-t border-gray-200">
-                <h4 className="font-medium text-gray-900 mb-2">Order Notes</h4>
+              <div className="mt-4 pt-4 border-t border-gray-200">
+                <p className="font-medium text-gray-900 mb-2">Order Notes</p>
                 <div className="text-sm text-gray-500 py-4">
                   {order.instructions || "No additional notes for this order."}
                 </div>
               </div>
+
+              {order.ownersNote && (
+                <div className="mt-4 pt-4 border-t border-gray-200">
+                  <p className="font-medium text-gray-900 mb-2">Shop Owner's Note</p>
+                  <div className="text-sm text-gray-500 py-4">
+                    {order.ownersNote}
+                  </div>
+                </div>
+              )}
             </div>
           </div>
 
