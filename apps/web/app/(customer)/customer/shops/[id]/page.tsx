@@ -104,9 +104,11 @@ export default function ShopPage() {
             <div className="relative mb-8">
               <div className="relative h-48 lg:h-64 rounded-2xl overflow-hidden">
                 <Image
-                  src={LaundryBanner}
+                  src={shop.url ? shop.url : LaundryBanner}
                   alt={shop.name}
-                  className="w-full h-full object-cover"
+                  className={`w-full h-full ${shop.url ? `object-contain` : `object-cover`} `}
+                  width={800}
+                  height={400}
                 />
                 <div className="absolute inset-0 bg-gradient-to-r from-black/30 to-transparent" />
               </div>
