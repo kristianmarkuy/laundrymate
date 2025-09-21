@@ -1,3 +1,4 @@
+export const dynamic = "force-dynamic"; 
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma"; // your prisma instance
 import { getServerSession } from "next-auth"; // if using next-auth

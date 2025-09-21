@@ -8,6 +8,8 @@ import Providers from "@/components/Providers";
 import NotificationProvider from "@/components/NotificationProvider";
 import { Toaster } from "@/components/ui/toaster";
 
+export const dynamic = "force-dynamic";
+
 const inter = Inter({ subsets: ["latin"] });
 
 export const metadata: Metadata = {
