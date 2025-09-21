@@ -3,6 +3,7 @@
 import { useState, useEffect } from "react";
 import { Search } from "lucide-react";
 import Loader from "@/components/Loader";
+import PageHeader from "@/components/PageHeader";
 
 type Customer = {
   id: string;
@@ -77,101 +78,101 @@ export default function CustomersPage() {
 
   return (
     <div className="min-h-screen bg-gray-50 flex">
-      <main className="flex-1 overflow-auto p-4 lg:p-8">
-        <h1 className="text-2xl font-bold text-gray-900 mb-8">Customers</h1>
+      <main className="flex-1 overflow-auto">
+        <PageHeader headerLabel="Customers" subHeaderLabel="Manage your customers" />
 
-        {/* Search & Sort */}
-        <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-6 space-y-4 sm:space-y-0">
-          <div className="relative w-full sm:w-80">
-            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-4 h-4" />
-            <input
-              type="text"
-              placeholder="Search"
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-purple-500 outline-none"
-            />
-          </div>
-
-          <div className="flex items-center space-x-2">
-            <span className="text-sm text-gray-500">Sort by:</span>
-            <select
-              value={sortBy}
-              onChange={(e) => setSortBy(e.target.value)}
-              className="px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-purple-500 outline-none bg-white"
-            >
-              <option>Newest</option>
-              <option>Oldest</option>
-              <option>Name A-Z</option>
-              <option>Name Z-A</option>
-            </select>
-          </div>
-        </div>
-
-        {/* Table / Cards */}
-        <div className="bg-white rounded-lg shadow-sm border border-gray-200 overflow-hidden">
-          {loading ? (
-            <div className="p-20 flex justify-center">
-              <Loader />
+        <div className="p-4">
+          <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-6 space-y-4 sm:space-y-0">
+            <div className="relative w-full sm:w-80">
+              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-4 h-4" />
+              <input
+                type="text"
+                placeholder="Search"
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-purple-500 outline-none"
+              />
             </div>
-          ) : (
-            <>
-              {/* Desktop Table */}
-              <div className="hidden md:block overflow-x-auto">
-                <table className="w-full">
-                  <thead className="bg-gray-50 border-b border-gray-200">
-                    <tr>
-                      <Th>Customer Name</Th>
-                      <Th>Phone Number</Th>
-                      <Th>Email</Th>
-                      <Th>Bookings</Th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-gray-200">
-                    {sortedCustomers.map((c) => (
-                      <tr
-                        key={c.id}
-                        className="hover:bg-gray-50 transition-colors duration-150"
-                      >
-                        <td className="px-6 py-4 text-sm font-medium text-gray-900">
-                          {c.firstName} {c.lastName}
-                        </td>
-                        <td className="px-6 py-4 text-sm text-gray-600">
-                          {c.mobileNumber || "-"}
-                        </td>
-                        <td className="px-6 py-4 text-sm text-gray-600">
-                          {c.email}
-                        </td>
-                        <td className="px-6 py-4 text-sm text-gray-600">
-                          {c.Booking.length} orders
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
 
-              {/* Mobile Cards */}
-              <div className="md:hidden divide-y divide-gray-200">
-                {sortedCustomers.map((c) => (
-                  <div key={c.id} className="p-4 bg-white">
-                    <div className="flex justify-between items-center mb-2">
-                      <p className="text-sm font-semibold text-gray-900">
-                        {c.firstName} {c.lastName}
-                      </p>
-                      <span className="text-xs text-gray-500">
-                        {c.Booking.length} orders
-                      </span>
-                    </div>
-                    <p className="text-xs text-gray-600 mb-1">
-                      📞 {c.mobileNumber || "N/A"}
-                    </p>
-                    <p className="text-xs text-gray-600 truncate">✉️ {c.email}</p>
-                  </div>
-                ))}
+            <div className="flex items-center space-x-2">
+              <span className="text-sm text-gray-500">Sort by:</span>
+              <select
+                value={sortBy}
+                onChange={(e) => setSortBy(e.target.value)}
+                className="px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-purple-500 outline-none bg-white"
+              >
+                <option>Newest</option>
+                <option>Oldest</option>
+                <option>Name A-Z</option>
+                <option>Name Z-A</option>
+              </select>
+            </div>
+          </div>
+
+          <div className="bg-white rounded-lg shadow-sm border border-gray-200 overflow-hidden">
+            {loading ? (
+              <div className="p-20 flex justify-center">
+                <Loader />
               </div>
-            </>
-          )}
+            ) : (
+              <>
+                {/* Desktop Table */}
+                <div className="hidden md:block overflow-x-auto">
+                  <table className="w-full">
+                    <thead className="bg-gray-50 border-b border-gray-200">
+                      <tr>
+                        <Th>Customer Name</Th>
+                        <Th>Phone Number</Th>
+                        <Th>Email</Th>
+                        <Th>Bookings</Th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-gray-200">
+                      {sortedCustomers.map((c) => (
+                        <tr
+                          key={c.id}
+                          className="hover:bg-gray-50 transition-colors duration-150"
+                        >
+                          <td className="px-6 py-4 text-sm font-medium text-gray-900">
+                            {c.firstName} {c.lastName}
+                          </td>
+                          <td className="px-6 py-4 text-sm text-gray-600">
+                            {c.mobileNumber || "-"}
+                          </td>
+                          <td className="px-6 py-4 text-sm text-gray-600">
+                            {c.email}
+                          </td>
+                          <td className="px-6 py-4 text-sm text-gray-600">
+                            {c.Booking.length} orders
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+
+                {/* Mobile Cards */}
+                <div className="md:hidden divide-y divide-gray-200">
+                  {sortedCustomers.map((c) => (
+                    <div key={c.id} className="p-4 bg-white">
+                      <div className="flex justify-between items-center mb-2">
+                        <p className="text-sm font-semibold text-gray-900">
+                          {c.firstName} {c.lastName}
+                        </p>
+                        <span className="text-xs text-gray-500">
+                          {c.Booking.length} orders
+                        </span>
+                      </div>
+                      <p className="text-xs text-gray-600 mb-1">
+                        📞 {c.mobileNumber || "N/A"}
+                      </p>
+                      <p className="text-xs text-gray-600 truncate">✉️ {c.email}</p>
+                    </div>
+                  ))}
+                </div>
+              </>
+            )}
+          </div>
         </div>
       </main>
     </div>

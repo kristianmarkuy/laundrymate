@@ -18,6 +18,7 @@ import {
 } from "@/components/ui/tabs";
 import Loader from "@/components/Loader";
 import Link from "next/link";
+import PageHeader from "@/components/PageHeader";
 
 type BookingService = {
   service: { name: string };
@@ -85,16 +86,17 @@ export default function OrdersPage() {
   return (
     <div className="min-h-screen bg-gray-50 flex">
       <div className="flex-1 md:ml-0">
+          <PageHeader headerLabel="My Orders" subHeaderLabel="Track and manage your laundry orders" />
         <div className="p-4 md:p-8">
           {/* Header */}
-          <div className="mb-8">
+          {/* <div className="mb-8">
             <h1 className="text-3xl font-bold text-gray-900 mb-2">
               My Orders
             </h1>
             <p className="text-gray-600">
               Track and manage your laundry orders
             </p>
-          </div>
+          </div> */}
 
           {/* Tabs */}
           <Tabs

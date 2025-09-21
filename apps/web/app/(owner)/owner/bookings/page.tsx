@@ -20,6 +20,8 @@ import {
 import Loader from "@/components/Loader";
 import { Input } from "@/components/ui/input";
 import { Booking, mapBooking, Service, statusColors } from "@/lib/utils";
+import { toast } from '@/hooks/use-toast';
+import PageHeader from "@/components/PageHeader";
 
 export default function BookingsTable() {
   const [bookings, setBookings] = useState<Booking[]>([]);
@@ -29,14 +31,15 @@ export default function BookingsTable() {
   const [qtyLoading, setQtyLoading] = useState(false);
   const [statusLoad, setStatusLoad] = useState(false);
   const [services, setServices] = useState<Service[]>([]);
+  const [ownersNote, setOwnersNote] = useState('');
 
   useEffect(() => {
     if (selectedBooking) {
       setServices(selectedBooking.services.map(s => ({ ...s })));
+      setOwnersNote(selectedBooking.ownersNote || '');
     }
   }, [selectedBooking]);
 
-  // Fetch bookings from API
   useEffect(() => {
     const fetchBookings = async () => {
       try {
@@ -69,6 +72,11 @@ export default function BookingsTable() {
       });
 
       const updated = await res.json();
+      toast({
+        title: "Success",
+        description: `Booking status updated to ${updated.status}`,
+        duration: 2000,
+      });
       if (!res.ok) throw new Error(updated.error || "Failed to update booking");
       setStatusLoad(false)
       setBookings((prev) =>
@@ -78,6 +86,12 @@ export default function BookingsTable() {
       );
       setStatusLoad(false)
     } catch (err) {
+      toast({
+        title: "Error",
+        description: "There was an error updating the booking status.",
+        variant: "destructive",
+        duration: 2000,
+      });
       console.error("Failed to update booking:", err);
       setStatusLoad(false)
     }
@@ -93,6 +107,11 @@ export default function BookingsTable() {
       });
 
       const updated = await res.json();
+      toast({
+        title: "Success",
+        description: `Payment status updated to ${updated.paymentStatus}`,
+        duration: 2000,
+      });
       if (!res.ok) throw new Error(updated.error || "Failed to update payment");
       setLoadPayment(false)
       setBookings((prev) =>
@@ -102,51 +121,66 @@ export default function BookingsTable() {
       );
       setLoadPayment(false)
     } catch (err) {
+      toast({
+        title: "Error",
+        description: "There was an error updating the payment status.",
+        variant: "destructive",
+        duration: 2000,
+      });
       console.error("Failed to update payment:", err);
       setLoadPayment(false)
     }
   };
 
-const saveServiceQuantities = async () => {
-  setQtyLoading(true)
-  if (!selectedBooking) return
+  const saveServiceQuantities = async () => {
+    setQtyLoading(true)
+    if (!selectedBooking) return
 
-  // calculate total based on updated services
-  const newTotal = services.reduce(
-    (sum, s) => sum + s.price * (s.actualQuantity ?? s.quantity),
-    0
-  )
-
-  try {
-    const res = await fetch("/api/bookings", {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        bookingId: selectedBooking.id,
-        services: services.map((s) => ({
-          serviceId: s.id,
-          actualQuantity: Number(s.actualQuantity) || 0,
-        })),
-        total: newTotal, // ✅ send updated total
-      }),
-    })
-
-    const updated = await res.json()
-    if (!res.ok) throw new Error(updated.error || "Failed to update services")
-
-    const mappedUpdated = mapBooking(updated)
-
-    setBookings((prev) =>
-      prev.map((b) => (b.id === mappedUpdated.id ? mappedUpdated : b))
+    const newTotal = services.reduce(
+      (sum, s) => sum + s.price * (s.actualQuantity ?? s.quantity),
+      0
     )
-    setQtyLoading(false)
-    setSelectedBooking(null)
-  } catch (err) {
-    setQtyLoading(false)
-    console.error("Failed to update services:", err)
-  }
-}
 
+    try {
+      const res = await fetch("/api/bookings", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          bookingId: selectedBooking.id,
+          services: services.map((s) => ({
+            serviceId: s.id,
+            actualQuantity: Number(s.actualQuantity) || 0,
+          })),
+          total: newTotal,
+          ownersNote
+        }),
+      })
+
+      const updated = await res.json()
+      toast({
+        title: "Success",
+        description: `Booking details updated.`,
+        duration: 2000,
+      })
+      if (!res.ok) throw new Error(updated.error || "Failed to update services")
+
+      const mappedUpdated = mapBooking(updated)
+
+      setBookings((prev) =>
+        prev.map((b) => (b.id === mappedUpdated.id ? mappedUpdated : b))
+      )
+      setQtyLoading(false)
+      setSelectedBooking(null)
+    } catch (err) {
+      toast({
+        title: "Error",
+        description: "There was an error updating booking.",
+        variant: "destructive",
+      })
+      setQtyLoading(false)
+      console.error("Failed to update services:", err)
+    }
+  }
 
   const handleActualQuantityChange = (index: number, value: string) => {
     setServices((prev) =>
@@ -159,69 +193,59 @@ const saveServiceQuantities = async () => {
   }
 
   return (
-    <div className="p-6 bg-gray-50 h-screen">
-      <h2 className="text-2xl font-bold mb-6">Bookings</h2>
+    <div className=" bg-gray-50 h-screen">
+      <PageHeader headerLabel="Bookings" subHeaderLabel="Manage your bookings" />
 
       {loading ? (
-        <Loader />
+        <div className="flex justify-center items-center h-full">
+          <Loader />
+        </div>
       ) : bookings.length === 0 ? (
         <p className="text-gray-500 text-center">No bookings found</p>
       ) : (
-        <div className="grid gap-4">
-          {bookings?.map((b) => (
+        <div className="grid sm:grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 p-4">
+          {bookings.map((b) => (
             <Card
               key={b.id}
-              className="py-2 px-6 shadow-md flex justify-between items-start rounded-2xl border border-gray-200"
+              className="py-3 px-5 shadow-md flex flex-col justify-between rounded-xl border border-gray-200"
             >
-              {/* Left section - booking details */}
-              <div className="flex flex-col gap-1 my-auto">
-                <div>
-                  <p className="text-base font-bold text-gray-900">{b.bookingNumber}</p>
-                  <p className="text-sm text-gray-600">{b.customer?.toUpperCase()}</p>
-                </div>
-
-                {b.instructions && (
-                  <p className="text-sm text-gray-500 italic">{b.instructions}</p>
-                )}
-
-                <div className="flex flex-wrap gap-3 text-sm">
-                  <span className="font-medium">
-                    Total: <span className="text-gray-800">₱ {b.total}</span>
-                  </span>
-                  <span className="flex items-center gap-1">
-                    Payment:
-                    <Badge
-                      className={
-                        b.paymentStatus === "PAID"
-                          ? "bg-green-600 text-white"
-                          : b.paymentStatus === "UNPAID"
-                          ? "bg-red-600 text-white"
-                          : "bg-yellow-600 text-white"
-                      }
-                    >
-                      {b.paymentStatus}
-                    </Badge>
-                  </span>
-                </div>
-
-                <Badge className={`${statusColors[b.status]} text-white px-3 py-1 rounded-full w-fit`}>
-                  {b.status}
+              {/* Header */}
+              <div className="flex justify-between items-center">
+                <Badge
+                  className={`${statusColors[b.status]} text-white px-2 py-1 w-28 rounded-sm`}
+                >
+                  <p className="text-center w-full">{b.status}</p>
+                </Badge>
+                <Badge
+                  className="bg-indigo-400 text-white"
+                >
+                  {b.paymentStatus}
                 </Badge>
               </div>
 
-              {/* Right section - actions */}
-              <div className="flex flex-col gap-1 items-end border-l pl-4">
+              {/* Info */}
+              <div className="mt-3 space-y-1">
+                <p className="text-sm font-bold text-gray-900">{b.bookingNumber}</p>
+                <p className="text-sm text-gray-600">{b.customer}</p>
+                {b.instructions && (
+                  <p className="text-sm text-gray-500 italic">{b.instructions}</p>
+                )}
+                <p className="text-sm font-medium">
+                  Total: <span className="text-gray-800">₱{b.total}</span>
+                </p>
+              </div>
+
+              {/* Actions */}
+              <div className="flex flex-col gap-2 mt-4">
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>
-                    <Button variant="outline" size="sm" disabled={statusLoad} className="w-full bg-blue-500 text-white hover:bg-blue-600 hover:text-white">
-                      {statusLoad ? (
-                        <span className="flex items-center gap-2">
-                          <span className="h-3 w-3 border-2 border-gray-400 border-t-transparent rounded-full animate-spin" />
-                          Updating...
-                        </span>
-                      ) : (
-                        "Change Status"
-                      )}
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      disabled={statusLoad || b.status === "COMPLETED" || b.status === "CANCELLED"}
+                      className="bg-amber-400 text-white hover:bg-amber-600 hover:text-white"
+                    >
+                      {statusLoad ? "Updating..." : "Change Status"}
                     </Button>
                   </DropdownMenuTrigger>
                   <DropdownMenuContent>
@@ -238,15 +262,13 @@ const saveServiceQuantities = async () => {
 
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>
-                    <Button variant="outline" size="sm" disabled={loadPayment} className="w-full bg-purple-500 text-white hover:bg-purple-600 hover:text-white">
-                      {loadPayment ? (
-                        <span className="flex items-center gap-2">
-                          <span className="h-3 w-3 border-2 border-gray-400 border-t-transparent rounded-full animate-spin" />
-                          Updating...
-                        </span>
-                      ) : (
-                        "Payment Status"
-                      )}
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      disabled={loadPayment}
+                      className="bg-indigo-400 hover:bg-indigo-600 text-white hover:text-white"
+                    >
+                      {loadPayment ? "Updating..." : "Payment Status"}
                     </Button>
                   </DropdownMenuTrigger>
                   <DropdownMenuContent>
@@ -265,10 +287,8 @@ const saveServiceQuantities = async () => {
 
                 <Button
                   size="sm"
-                  onClick={() => {
-                    setSelectedBooking(b)
-                  }}
-                  className="bg-pink-500 hover:bg-pink-600 text-white shadow-sm w-full"
+                  onClick={() => setSelectedBooking(b)}
+                  className="bg-gray-500 hover:bg-gray-600 text-white"
                 >
                   View Details
                 </Button>
@@ -282,11 +302,11 @@ const saveServiceQuantities = async () => {
         open={!!selectedBooking}
         onOpenChange={() => setSelectedBooking(null)}
       >
-        <DialogContent className="max-w-xl rounded-2xl shadow-lg">
+        <DialogContent className="max-w-xl rounded-xl shadow-lg text-sm">
           {selectedBooking && (
             <>
               <DialogHeader>
-                <DialogTitle className="text-2xl font-bold">
+                <DialogTitle className="font-bold">
                   {selectedBooking.bookingNumber}
                 </DialogTitle>
                 <DialogDescription>
@@ -296,7 +316,7 @@ const saveServiceQuantities = async () => {
 
               <div className="space-y-6">
                 {/* Customer + Status + Payment */}
-                <div className="grid grid-cols-2 gap-y-3">
+                <div className="grid grid-cols-2 gap-y-2">
                   <p className="font-semibold text-gray-600">Customer:</p>
                   <p className="text-gray-900">{selectedBooking.customer.toUpperCase()}</p>
 
@@ -325,7 +345,7 @@ const saveServiceQuantities = async () => {
                 </div>
 
                 {/* Instructions */}
-                <div className="border-t pt-4">
+                <div className="border-t pt-2">
                   <p className="font-semibold text-gray-600 mb-1">Instructions:</p>
                   <p className="text-gray-800 italic">
                     {selectedBooking.instructions || "None"}
@@ -333,18 +353,18 @@ const saveServiceQuantities = async () => {
                 </div>
 
                 {/* Services */}
-                <div className="border-t pt-4">
+                <div className="border-t pt-2">
                   <p className="font-semibold text-gray-600 mb-2">Services:</p>
                   {selectedBooking.services.length > 0 ? (
                     <div className="rounded-lg border bg-gray-50 p-3 space-y-2">
                       {services.map((s, i) => (
                         <div key={i} className="flex justify-between items-center text-sm text-gray-800">
                           <span>
-                            {s.name} — requested: {s.quantity}x
+                            {s.name} — Booked: {s.quantity}x
                           </span>
                           
                           <div className="flex items-center gap-2">
-                            <label className="text-gray-500 text-xs">Processed:</label>
+                            <label className="text-gray-500 text-xs">Actual:</label>
                             <Input
                               type="number"
                               min={0}
@@ -376,6 +396,21 @@ const saveServiceQuantities = async () => {
                   </p>
                 </div>
               </div>
+
+              <div className="border-t pt-4">
+                <label htmlFor="ownersNote" className="font-semibold text-gray-600 mb-1 block">
+                  Owner’s Note:
+                </label>
+                <textarea
+                  id="ownersNote"
+                  value={ownersNote}
+                  onChange={(e) => setOwnersNote(e.target.value)}
+                  placeholder="Add a note for this booking..."
+                  className="w-full rounded-lg border px-3 py-2 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-lime-500"
+                  rows={3}
+                />
+              </div>
+
               <div className="pt-6 flex justify-end gap-2 border-t">
                 <Button
                   variant="outline"
@@ -384,7 +419,7 @@ const saveServiceQuantities = async () => {
                   Cancel
                 </Button>
                 <Button
-                  className="bg-lime-600 text-white"
+                  className="bg-purple-600 hover:bg-purple-800 hover:text-white text-white"
                   onClick={saveServiceQuantities}
                   disabled={qtyLoading}
                 >

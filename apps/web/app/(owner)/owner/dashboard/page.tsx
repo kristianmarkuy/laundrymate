@@ -7,6 +7,7 @@ import { PhilippinePeso, ShoppingBag, Users, ClipboardList } from "lucide-react"
 import Link from "next/link";
 import { LineChart, Line, XAxis, YAxis, Tooltip, CartesianGrid, ResponsiveContainer } from "recharts";
 import Loader from "@/components/Loader";
+import PageHeader from "@/components/PageHeader";
 
 type DashboardStats = {
   totalBookings: number;
@@ -48,96 +49,95 @@ export default function ShopOwnerDashboard() {
   if (!stats) return <p className="p-4 text-red-500">Failed to load dashboard</p>;
 
   return (
-    <div className="p-4 bg-gray-50 space-y-6">
-      {/* Dashboard Header */}
-      <div className="flex justify-between items-center">
-        <h1 className="text-xl font-bold">Shop Dashboard</h1>
-      </div>
+      <>
+        <PageHeader headerLabel="Dashboard" subHeaderLabel="Overview of your shop's performance" />
+        <div className=" bg-gray-50 space-y-6 p-4">
 
-      {/* Stats Overview */}
-      <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4">
-        <Card className="bg-gradient-to-br from-blue-500 to-blue-400 text-white shadow-lg rounded-lg">
-          <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-sm font-medium">Total Bookings</CardTitle>
-            <ClipboardList className="h-5 w-5 text-white" />
-          </CardHeader>
-          <CardContent>
-            <p className="text-2xl font-bold">{stats.totalBookings}</p>
-            <p className="text-xs">+{stats.bookingsChange}% from last month</p>
-          </CardContent>
-        </Card>
+          {/* Stats Overview */}
+          <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4">
+            <Card className="bg-gradient-to-br from-blue-500 to-blue-400 text-white shadow-lg rounded-lg">
+              <CardHeader className="flex flex-row items-center justify-between pb-2">
+                <CardTitle className="text-sm font-medium">Total Bookings</CardTitle>
+                <ClipboardList className="h-5 w-5 text-white" />
+              </CardHeader>
+              <CardContent>
+                <p className="text-2xl font-bold">{stats.totalBookings}</p>
+                <p className="text-xs">+{stats.bookingsChange}% from last month</p>
+              </CardContent>
+            </Card>
 
-        <Card className="bg-gradient-to-br from-purple-500 to-purple-400 text-white shadow-lg rounded-lg">
-          <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-sm font-medium">Revenue</CardTitle>
-            <PhilippinePeso className="h-5 w-5 text-white" />
-          </CardHeader>
-          <CardContent>
-            <p className="text-2xl font-bold">₱{stats.totalRevenue.toLocaleString()}</p>
-            <p className="text-xs">+{stats.revenueChange}% from last month</p>
-          </CardContent>
-        </Card>
+            <Card className="bg-gradient-to-br from-purple-500 to-purple-400 text-white shadow-lg rounded-lg">
+              <CardHeader className="flex flex-row items-center justify-between pb-2">
+                <CardTitle className="text-sm font-medium">Revenue</CardTitle>
+                <PhilippinePeso className="h-5 w-5 text-white" />
+              </CardHeader>
+              <CardContent>
+                <p className="text-2xl font-bold">₱{stats.totalRevenue.toLocaleString()}</p>
+                <p className="text-xs">+{stats.revenueChange}% from last month</p>
+              </CardContent>
+            </Card>
 
-        <Card className="bg-gradient-to-br from-pink-500 to-rose-400 text-white shadow-lg rounded-lg">
-          <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-sm font-medium">Active Customers</CardTitle>
-            <Users className="h-5 w-5 text-white" />
-          </CardHeader>
-          <CardContent>
-            <p className="text-2xl font-bold">{stats.activeCustomers}</p>
-            <p className="text-xs">+{stats.customersChange} new this month</p>
-          </CardContent>
-        </Card>
+            <Card className="bg-gradient-to-br from-pink-500 to-rose-400 text-white shadow-lg rounded-lg">
+              <CardHeader className="flex flex-row items-center justify-between pb-2">
+                <CardTitle className="text-sm font-medium">Active Customers</CardTitle>
+                <Users className="h-5 w-5 text-white" />
+              </CardHeader>
+              <CardContent>
+                <p className="text-2xl font-bold">{stats.activeCustomers}</p>
+                <p className="text-xs">+{stats.customersChange} new this month</p>
+              </CardContent>
+            </Card>
 
-        <Card className="bg-gradient-to-br from-green-500 to-emerald-400 text-white shadow-lg rounded-lg">
-          <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-sm font-medium">Services Offered</CardTitle>
-            <ShoppingBag className="h-5 w-5 text-white" />
-          </CardHeader>
-          <CardContent>
-            <p className="text-2xl font-bold">{stats.servicesOffered}</p>
-            <p className="text-xs">Manage or update</p>
-          </CardContent>
-        </Card>
-      </div>
+            <Card className="bg-gradient-to-br from-green-500 to-emerald-400 text-white shadow-lg rounded-lg">
+              <CardHeader className="flex flex-row items-center justify-between pb-2">
+                <CardTitle className="text-sm font-medium">Services Offered</CardTitle>
+                <ShoppingBag className="h-5 w-5 text-white" />
+              </CardHeader>
+              <CardContent>
+                <p className="text-2xl font-bold">{stats.servicesOffered}</p>
+                <p className="text-xs">Manage or update</p>
+              </CardContent>
+            </Card>
+          </div>
 
-      {/* Charts */}
-      <Card className="shadow-lg">
-        <CardHeader>
-          <CardTitle className="text-sm">Revenue Trend (Last 6 Months)</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <ResponsiveContainer width="100%" height={300}>
-            <LineChart data={stats.revenueTrend}>
-              <CartesianGrid strokeDasharray="3 3" />
-              <XAxis dataKey="month" />
-              <YAxis />
-              <Tooltip />
-              <Line type="monotone" dataKey="revenue" stroke="#4f46e5" strokeWidth={2} />
-            </LineChart>
-          </ResponsiveContainer>
-        </CardContent>
-      </Card>
+          {/* Charts */}
+          <Card className="shadow-lg">
+            <CardHeader>
+              <CardTitle className="text-sm">Revenue Trend (Last 6 Months)</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <ResponsiveContainer width="100%" height={300}>
+                <LineChart data={stats.revenueTrend}>
+                  <CartesianGrid strokeDasharray="3 3" />
+                  <XAxis dataKey="month" />
+                  <YAxis />
+                  <Tooltip />
+                  <Line type="monotone" dataKey="revenue" stroke="#4f46e5" strokeWidth={2} />
+                </LineChart>
+              </ResponsiveContainer>
+            </CardContent>
+          </Card>
 
-      {/* Recent Bookings */}
-      <div className="grid md:grid-cols-2 gap-6">
-        <Card className="shadow-lg">
-          <CardHeader>
-            <CardTitle className="text-md">Recent Bookings</CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-3 text-sm">
-            {stats.recentBookings.slice(0, 3).map((b) => (
-              <div key={b.id} className="flex justify-between">
-                <span>Booking #{b.id}</span>
-                <span className="text-sm text-muted-foreground">₱{b.amount} • {b.status}</span>
-              </div>
-            ))}
-            <Link href={`/owner/bookings`} passHref className="flex-1">
-              <Button variant="outline" className="w-full mt-3 bg-purple-600 text-white hover:bg-purple-800 hover:text-white">View All</Button>
-            </Link>
-          </CardContent>
-        </Card>
-      </div>
-    </div>
+          {/* Recent Bookings */}
+          <div className="grid md:grid-cols-2 gap-6">
+            <Card className="shadow-lg">
+              <CardHeader>
+                <CardTitle className="text-md">Recent Bookings</CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-3 text-sm">
+                {stats.recentBookings.slice(0, 3).map((b) => (
+                  <div key={b.id} className="flex justify-between">
+                    <span>Booking #{b.id}</span>
+                    <span className="text-sm text-muted-foreground">₱{b.amount} • {b.status}</span>
+                  </div>
+                ))}
+                <Link href={`/owner/bookings`} passHref className="flex-1">
+                  <Button variant="outline" className="w-full mt-3 bg-purple-600 text-white hover:bg-purple-800 hover:text-white">View All</Button>
+                </Link>
+              </CardContent>
+            </Card>
+          </div>
+        </div>
+      </>
   );
 }

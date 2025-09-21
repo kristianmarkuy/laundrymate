@@ -11,6 +11,7 @@ import { toast } from "@/hooks/use-toast";
 import { Textarea } from "@/components/ui/textarea";
 import dynamic from "next/dynamic";
 import { useQueryClient } from "@tanstack/react-query";
+import PageHeader from "@/components/PageHeader";
 
 type UserInfo = {
   id: string;
@@ -96,6 +97,7 @@ export default function ProfilePage() {
       toast({
         title: "Profile updated",
         description: "Your account information has been updated successfully.",
+        duration: 2000,
       })
 
       setLoading(false);
@@ -105,6 +107,7 @@ export default function ProfilePage() {
         title: "Profile Update Failed",
         description: "Your update could not be processed. Please try again.",
         variant: "destructive",
+        duration: 2000,
       })
       setLoading(false);
     }
@@ -126,6 +129,7 @@ export default function ProfilePage() {
       toast({
         title: "Shop updated",
         description: "Your shop details were saved successfully.",
+        duration: 2000,
       });
       setShopForm({
         shopName: updated.name,
@@ -146,6 +150,7 @@ export default function ProfilePage() {
         title: "Update failed",
         description: "Could not save shop details.",
         variant: "destructive",
+        duration: 2000,
       });
       setLoading(false);
       setIsShopEditing(false);
@@ -159,12 +164,9 @@ export default function ProfilePage() {
 
   return (
     <div className="flex min-h-screen bg-gray-50">
-      <div className="flex-1 p-8">
-        <div className="w-full">
-          <div className="mb-4">
-            <h1 className="text-3xl font-bold text-gray-900">My Profile</h1>
-          </div>
-
+      <div className="flex-1">
+        <PageHeader headerLabel="Profile" subHeaderLabel="Manage your profile and shop settings" />
+        <div className="w-full p-4">
           {/* Profile Card */}
           <Card className="mb-8">
             <CardContent className="p-6">

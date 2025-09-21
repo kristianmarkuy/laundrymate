@@ -8,6 +8,7 @@ import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { toast } from "@/hooks/use-toast";
+import PageHeader from "@/components/PageHeader";
 
 type UserInfo = {
   firstName: string;
@@ -65,11 +66,9 @@ export default function ProfilePage() {
   
   return (
     <div className="flex min-h-screen bg-gray-50">
-      <div className="flex-1 p-4">
-        <div className="w-full">
-          <div className="mb-4">
-            <h1 className="text-3xl font-bold text-gray-900">My Profile</h1>
-          </div>
+      <div className="flex-1">
+        <PageHeader headerLabel="My Profile" subHeaderLabel="Manage your personal information" />
+        <div className="w-full p-4">
 
           <Card className="mb-8">
             <CardContent className="p-6">

@@ -14,6 +14,7 @@ import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
 import { Button } from "@/components/ui/button";
 import SummaryCard from "@/components/SummaryCard";
+import PageHeader from "@/components/PageHeader";
 
 type ReportOrder = {
   id: string;
@@ -136,16 +137,9 @@ export default function LaundryReportsPage() {
   };
 
   return (
-    <div className="min-h-screen bg-gray-50 p-4 lg:p-8 text-sm">
-      {/* Header */}
-      <div className="mb-8">
-        <h1 className="text-3xl font-bold text-gray-900 mb-2">Reports</h1>
-        <p className="text-gray-600">
-          Manage and track all your laundry orders and customer data
-        </p>
-      </div>
-
-      {/* Summary Cards */}
+    <>
+    <PageHeader headerLabel="Reports" subHeaderLabel="Manage and track all your laundry orders and customer data" />
+    <div className="min-h-screen bg-gray-50 text-sm p-4">
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
         <SummaryCard
           title="Total Orders"
@@ -168,7 +162,6 @@ export default function LaundryReportsPage() {
           icon={<Users className="h-6 w-6 text-indigo-600" />}
         />
       </div>
-
       {/* Filters */}
       <div className="bg-white rounded-lg shadow-sm border border-gray-200 mb-6">
         <div className="p-6 border-b border-gray-200 flex flex-col lg:flex-row gap-4 justify-between">
@@ -384,6 +377,7 @@ export default function LaundryReportsPage() {
         )}
       </div>
     </div>
+    </>
   );
 }
 

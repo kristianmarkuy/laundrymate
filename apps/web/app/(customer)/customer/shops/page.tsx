@@ -2,12 +2,13 @@
 
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
+import { Card } from "@/components/ui/card";
 import ShopCard from "@/components/ShopCard";
 import { useSession } from "next-auth/react";
 import ShopMap from "@/components/ShopMap";
 import { useQuery } from "@tanstack/react-query";
 import Loader from "@/components/Loader";
+import { Map, List } from "lucide-react";
 
 type Service = {
   id: string;
@@ -58,8 +59,6 @@ export default function LaundryMateApp() {
       const json = await res.json();
       return json.data;
     },
-    staleTime: 0,
-    refetchOnWindowFocus: true,
   });
 
   const { data: brgyList } = useQuery<Barangay[]>({
@@ -76,129 +75,123 @@ export default function LaundryMateApp() {
     setSelectedBrgy(brgy);
   };
 
-  // Filter only shops with complete info
   const filteredShops = (shopList ?? []).filter(
     (shop) =>
       shop.name?.trim() !== "" &&
       shop.address?.trim() !== "" &&
       (!selectedBrgy ||
-        shop.address?.toLowerCase().includes(selectedBrgy.name?.toLowerCase() || ""))
+        shop.address
+          ?.toLowerCase()
+          .includes(selectedBrgy.name?.toLowerCase() || ""))
   );
 
   return (
-    <div className="flex min-h-screen bg-gray-50 text-sm">
-      <div className="flex-1 p-4">
-        {/* Header */}
-        <h2 className="text-2xl font-bold text-gray-900">
-          Hello, {session?.user?.firstName}
+    <div className="flex flex-col h-screen bg-gray-50">
+      <header className="p-4 bg-white sticky top-0 z-10">
+        <h2 className="text-xl font-bold text-gray-900">
+          Hi, {session?.user?.firstName}
         </h2>
-        <p className="text-gray-600 mt-1 mb-2">Have a nice day</p>
+        <p className="text-gray-600 text-sm">Find your nearby laundry shops</p>
 
         {/* Barangay Filter */}
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
-          <Card>
-            <CardContent className="p-4">
-              <h3 className="font-semibold text-gray-900 mb-2">
-                Search By Barangay
-              </h3>
-              <div className="flex space-x-3">
-                <div className="relative flex-1">
-                  <select
-                    value={selectedBrgy?.id ?? ""}
-                    onChange={(e) => handleBrgyChange(e.target.value)}
-                    className="w-full rounded-md border border-gray-300 bg-white py-2 px-3 pr-10 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-                  >
-                    <option value="">Select Barangay</option>
-                    {brgyList?.map((brgy) => (
-                      <option key={brgy.id} value={brgy.id}>
-                        {brgy.name}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-        </div>
-
-        {/* View Toggle */}
-        <div className="flex space-x-2 mb-4">
-          <Button
-            variant="default"
-            onClick={() => setActiveView("map")}
-            className={`${
-              activeView === "map"
-                ? "bg-purple-600 text-white hover:bg-purple-800"
-                : "bg-blue-600 text-white hover:text-white hover:bg-blue-800"
-            }`}
+        <div className="mt-3">
+          <select
+            value={selectedBrgy?.id ?? ""}
+            onChange={(e) => handleBrgyChange(e.target.value)}
+            className="w-full rounded-lg border border-gray-300 bg-white py-2 px-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
           >
-            Map View
-          </Button>
-          <Button
-            variant="default"
-            onClick={() => setActiveView("list")}
-            className={`${
-              activeView === "list"
-                ? "bg-purple-600 text-white hover:bg-purple-800"
-                : "bg-blue-600 text-white hover:text-white hover:bg-blue-800"
-            }`}
-          >
-            List View
-          </Button>
+            <option value="">Select Barangay</option>
+            {brgyList?.map((brgy) => (
+              <option key={brgy.id} value={brgy.id}>
+                {brgy.name}
+              </option>
+            ))}
+          </select>
         </div>
+      </header>
 
-        {/* Map/List Content */}
-        <Card className="h-[600px]">
-          <CardContent className="p-0 h-full">
-            {isLoading ? (
-              <div className="flex items-center justify-center h-full">
-                <Loader />
-              </div>
-            ) : error instanceof Error ? (
-              <div className="flex items-center justify-center h-full">
-                <p className="text-red-500">Error: {error.message}</p>
-              </div>
-            ) : activeView === "map" ? (
-              <div className="relative w-full h-full rounded-lg overflow-hidden bg-gradient-to-br from-blue-100 to-blue-200">
-                <ShopMap
-                  center={
-                    selectedBrgy
-                      ? [selectedBrgy.latitude, selectedBrgy.longitude]
-                      : null
-                  }
-                  position={null}
-                  setPosition={() => {}}
-                  setAddress={() => {}}
-                  editable={false}
-                  shops={filteredShops}
-                />
+      {/* Main Content */}
+      <main className="flex-1 relative bg-gray-50">
+        {isLoading ? (
+          <div className="flex items-center justify-center h-full">
+            <Loader />
+          </div>
+        ) : error instanceof Error ? (
+          <div className="flex items-center justify-center h-full">
+            <p className="text-red-500">Error: {error.message}</p>
+          </div>
+        ) : activeView === "map" ? (
+          <ShopMap
+            center={
+              selectedBrgy
+                ? [selectedBrgy.latitude, selectedBrgy.longitude]
+                : null
+            }
+            position={null}
+            setPosition={() => {}}
+            setAddress={() => {}}
+            editable={false}
+            shops={filteredShops}
+          />
+        ) : (
+          <div className="p-4 h-full overflow-y-auto">
+            {filteredShops.length > 0 ? (
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                {filteredShops.map((shop) => (
+                  <ShopCard
+                    key={shop.id}
+                    shop={{
+                      id: shop.id,
+                      name: shop.name,
+                      image: (shop as any).image,
+                      address: shop.address,
+                      openingHours: shop.openingHours,
+                      services:
+                        shop.services.length > 0
+                          ? shop.services
+                          : [
+                              {
+                                id: "0",
+                                name: "No services listed",
+                                category: "-",
+                                price: 0,
+                                unit: "",
+                              },
+                            ],
+                    }}
+                  />
+                ))}
               </div>
             ) : (
-              <div className="p-6 h-full overflow-y-auto">
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                  {filteredShops.length > 0 ? (
-                    filteredShops.map((shop) => (
-                      <ShopCard
-                        key={shop.id}
-                        shop={{
-                          id: shop.id,
-                          name: shop.name,
-                          image: (shop as any).image, // if image exists
-                          address: shop.address,
-                          openingHours: shop.openingHours,
-                          services: shop.services.length > 0 ? shop.services : [{ id: "0", name: "No services listed", category: "-", price: 0, unit: "" }],
-                        }}
-                      />
-                    ))
-                  ) : (
-                    <p className="text-gray-500">No shops found.</p>
-                  )}
-                </div>
-              </div>
+              <p className="text-gray-500">No shops found.</p>
             )}
-          </CardContent>
-        </Card>
-      </div>
+          </div>
+        )}
+      </main>
+
+      {/* Bottom Navigation */}
+      <nav className="flex items-center justify-around p-3 bg-white border-t shadow-md relative bottom-0">
+        <Button
+          variant="ghost"
+          className={`flex flex-col items-center ${
+            activeView === "map" ? "text-purple-600" : "text-gray-500"
+          }`}
+          onClick={() => setActiveView("map")}
+        >
+          <Map size={40} />
+          {/* <span className="text-sm">Map</span> */}
+        </Button>
+        <Button
+          variant="ghost"
+          className={`flex flex-col items-center ${
+            activeView === "list" ? "text-purple-600" : "text-gray-500"
+          }`}
+          onClick={() => setActiveView("list")}
+        >
+          <List size={40} />
+          {/* <span className="text-sm">List</span> */}
+        </Button>
+      </nav>
     </div>
   );
 }

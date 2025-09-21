@@ -7,6 +7,7 @@ import Loader from "@/components/Loader";
 import { toast } from "@/hooks/use-toast";
 import { Button } from "@/components/ui/button";
 import Link from "next/link";
+import PageHeader from "@/components/PageHeader";
 
 interface Service {
   id: string | number;
@@ -76,13 +77,15 @@ export default function LaundryServices() {
       queryClient.invalidateQueries({
         queryKey: ["services", user?.laundryShop?.id],
       });
-      toast({ title: "Service added successfully" });
+      toast({ title: "Service added successfully", description: "The service has been added.", duration: 2000 });
+
     },
     onError: (err: any) =>
       toast({
         variant: "destructive",
         title: "Adding Service Failed",
         description: err.message,
+        duration: 2000,
       }),
   });
 
@@ -131,10 +134,10 @@ export default function LaundryServices() {
   };
 
   return (
-    <div className="p-4 sm:p-6 lg:p-10 mx-auto bg-gray-50 min-h-screen">
-      <h2 className="text-2xl sm:text-3xl font-bold mb-6 sm:mb-8 text-gray-800">Services</h2>
+    <div className="mx-auto bg-gray-50 min-h-screen">
+      <PageHeader headerLabel="Services" subHeaderLabel="Manage your laundry services" />
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 p-4">
         {isLoading ? (
           <div className="col-span-full flex items-center justify-center h-40">
             <Loader />
@@ -233,7 +236,6 @@ export default function LaundryServices() {
         </div>
       </div>
 
-      {/* Add/Edit Form */}
       {showForm && (
         <form
           onSubmit={handleSubmit}
