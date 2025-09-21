@@ -14,7 +14,7 @@ interface ShopCardProps {
   shop: {
     id: string;
     name: string;
-    image?: string;
+    url?: string;
     address: string;
     openingHours: string;
     services: Service[];
@@ -27,9 +27,12 @@ const ShopCard: React.FC<ShopCardProps> = ({ shop }) => {
     <Card className="overflow-hidden hover:shadow-lg transition-shadow duration-300">
       <div className="relative">
         <Image 
-          src={shop.image ? shop.image : placeholderImage} 
+          src={shop.url ? shop.url : placeholderImage} 
           alt={shop.name}
-          className="w-full h-48 object-cover"
+          className={`w-full h-48 ${shop.url ? `object-contain` : `object-cover`} bg-gray-100`}
+          width={100}
+          height={100}
+          
         />
 
         <Image src={""} alt={""}        

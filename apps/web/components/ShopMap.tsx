@@ -31,6 +31,7 @@ type Shop = {
   address: string;
   openingHours: string;
   services: Service[];
+  url?: string;
 };
 
 export default function ShopMap({
@@ -124,9 +125,11 @@ function Recenter({ center }: { center: [number, number] | null }) {
           <Popup className="m-0 p-0" closeButton={false}>
             <div>
               <Image
-                src={PlaceHolderImg}
+                src={shop.url ? shop.url : PlaceHolderImg}
                 alt="laundry-mate"
-                className="relative rounded-lg mb-4 mt-4"
+                className={`relative rounded-lg mb-4 mt-4 mx-aut ${shop.url ? `object-contain` : `object-cover`} w-full h-48`}
+                width={100}
+                height={100}
               />
               <ServiceCard
                 title={shop.name}
