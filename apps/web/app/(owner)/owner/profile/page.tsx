@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Settings, User } from "lucide-react";
+import { Settings, Store, User } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -12,6 +12,8 @@ import { Textarea } from "@/components/ui/textarea";
 import dynamic from "next/dynamic";
 import { useQueryClient } from "@tanstack/react-query";
 import PageHeader from "@/components/PageHeader";
+import { supabaseClient } from "@/lib/supabase-client";
+import Image from "next/image";
 
 type UserInfo = {
   id: string;
@@ -31,6 +33,7 @@ type ShopForm = {
   emailAddress: string;
   contactNumber: string;
   openingHours: string;
+  logoUrl?: string;
   position: [number, number] | null;
 };
 
@@ -51,6 +54,9 @@ export default function ProfilePage() {
     openingHours: "",
     position: null as [number, number] | null,
   });
+  const [logoFile, setLogoFile] = useState<File | null>(null);
+  const [logoUrl, setLogoUrl] = useState<string | null>(null);
+
 
   useEffect(() => {
     const loadUserAndShop = async () => {
@@ -74,6 +80,7 @@ export default function ProfilePage() {
               ? [shop.latitude, shop.longitude]
               : null,
         });
+        setLogoUrl(shop.url ?? null);
       }
     };
 
@@ -156,6 +163,39 @@ export default function ProfilePage() {
       setIsShopEditing(false);
     }
   };
+
+  const handleLogoUpload = async () => {
+    if (!logoFile || !user) return;
+
+    const formData = new FormData();
+    formData.append("file", logoFile);
+
+    const res = await fetch(`/api/shop/${user.id}/logo`, {
+      method: "PUT",
+      body: formData,
+    });
+
+    const data = await res.json();
+
+    if (!res.ok) {
+      toast({
+        title: "Upload failed",
+        description: data.error || "Something went wrong",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    setLogoUrl(data.logoUrl);
+
+    toast({
+      title: "Logo updated",
+      description: "Your shop logo was uploaded successfully.",
+    });
+
+    queryClient.invalidateQueries({ queryKey: ["shops"] });
+  };
+
 
   const profileTabs = [
     { id: "profile", name: "Profile Information", icon: User },
@@ -344,6 +384,69 @@ export default function ProfilePage() {
               </CardHeader>
               <CardContent className="space-y-8">
                 <div className="space-y-6">
+                  {/* Shop Logo Upload */}
+                  <div className="space-y-2">
+                    <Label className="text-sm font-medium text-gray-700">Shop Logo</Label>
+                    <div className="flex items-center space-x-4">
+                      <label className="relative cursor-pointer w-24">
+                        {/* Square container */}
+                        <div className="aspect-square relative rounded-lg overflow-hidden border">
+                          {logoFile ? (
+                            <Image
+                              src={URL.createObjectURL(logoFile)}
+                              alt="Shop Logo Preview"
+                              fill
+                              className="object-cover"
+                            />
+                          ) : logoUrl || shopForm.logoUrl ? (
+                            <Image
+                              src={logoUrl ?? shopForm.logoUrl!}
+                              alt="Shop Logo"
+                              fill
+                              className="object-cover"
+                            />
+                          ) : (
+                            <div className="w-full h-full flex items-center justify-center text-gray-400 bg-gray-100">
+                              No Logo
+                            </div>
+                          )}
+
+                          {/* Overlay */}
+                          {isShopEditing && (
+                            <div className="absolute inset-0 bg-black/40 flex items-center justify-center opacity-0 hover:opacity-100 transition">
+                              <span className="text-white text-sm">Change</span>
+                            </div>
+                          )}
+                        </div>
+
+                        {/* Hidden File Input */}
+                        <Input
+                          type="file"
+                          accept="image/*"
+                          disabled={!isShopEditing}
+                          onChange={(e) => {
+                            if (e.target.files && e.target.files[0]) {
+                              setLogoFile(e.target.files[0]);
+                            }
+                          }}
+                          className="hidden"
+                        />
+                      </label>
+
+                      {/* Upload Button */}
+                      {logoFile && (
+                        <Button
+                          variant="outline"
+                          disabled={loading}
+                          onClick={handleLogoUpload}
+                        >
+                          Upload
+                        </Button>
+                      )}
+                    </div>
+                  </div>
+
+
                   {/* Shop Name */}
                   <div className="space-y-2">
                     <Label htmlFor="shopName" className="text-sm font-medium text-gray-700">
