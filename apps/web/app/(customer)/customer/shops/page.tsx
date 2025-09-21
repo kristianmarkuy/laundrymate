@@ -143,7 +143,7 @@ export default function LaundryMateApp() {
                     shop={{
                       id: shop.id,
                       name: shop.name,
-                      image: (shop as any).image,
+                      url: (shop as any).url,
                       address: shop.address,
                       openingHours: shop.openingHours,
                       services:
