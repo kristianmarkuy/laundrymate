@@ -94,7 +94,7 @@ export default function NotificationModal({
               className={`p-4 rounded-lg border-l-4 transition-all duration-200 ${
                 n.read
                   ? "bg-gray-50 border-gray-300 hover:bg-gray-100"
-                  : "bg-blue-50 border-blue-500 shadow-sm"
+                  : "bg-blue-50 border-accentPink shadow-sm"
               }`}
             >
               <p className="text-sm font-medium text-gray-800">{n.message}</p>
