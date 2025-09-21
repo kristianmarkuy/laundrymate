@@ -23,11 +23,9 @@ export async function GET() {
 
     const shopId = owner.laundryShop.id;
 
-    // ----------- Time ranges -------------
     const thisMonthStart = startOfMonth(new Date());
     const lastMonthStart = startOfMonth(subMonths(new Date(), 1));
 
-    // ----------- Total Bookings ----------
     const totalBookings = await prisma.booking.count({ where: { shopId } });
     const bookingsThisMonth = await prisma.booking.count({
       where: { shopId, createdAt: { gte: thisMonthStart } },
@@ -43,7 +41,6 @@ export async function GET() {
         ? ((bookingsThisMonth - bookingsLastMonth) / bookingsLastMonth) * 100
         : 100;
 
-    // ----------- Total Revenue ----------
     const revenue = await prisma.booking.aggregate({
       _sum: { total: true },
       where: { shopId },
@@ -65,7 +62,6 @@ export async function GET() {
           100
         : 100;
 
-    // ----------- Active Customers ----------
     const activeCustomers = await prisma.booking.findMany({
       where: { shopId },
       select: { customerId: true },
@@ -93,12 +89,10 @@ export async function GET() {
           100
         : 100;
 
-    // ----------- Services Offered ----------
     const servicesOffered = await prisma.service.count({
       where: { shopId },
     });
 
-    // ----------- Recent Bookings ----------
     const recentBookings = await prisma.booking.findMany({
       where: { shopId },
       orderBy: { createdAt: "desc" },
@@ -110,7 +104,6 @@ export async function GET() {
       },
     });
 
-    // ----------- Revenue Trend (last 6 months) ----------
     const now = new Date();
     const sixMonthsAgo = subMonths(now, 5);
     const monthlyRevenue = await prisma.$queryRaw<
