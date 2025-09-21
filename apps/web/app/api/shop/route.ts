@@ -58,7 +58,6 @@ export async function GET() {
       },
     });
 
-    // Serialize dates safely
     const safeShops = shops.map((shop) => ({
       ...shop,
       createdAt: shop.createdAt.toISOString(),
@@ -70,7 +69,17 @@ export async function GET() {
       }
     >;
 
-    return NextResponse.json({ data: safeShops });
+    return NextResponse.json(
+      { data: safeShops },
+      {
+        headers: {
+          "Cache-Control":
+            "no-store, no-cache, must-revalidate, proxy-revalidate",
+          Pragma: "no-cache",
+          Expires: "0",
+        },
+      }
+    );
   } catch (err) {
     console.error("Error fetching laundry shops:", err);
     return NextResponse.json(
