@@ -27,11 +27,11 @@ export default function BookingsTable() {
   const [bookings, setBookings] = useState<Booking[]>([]);
   const [selectedBooking, setSelectedBooking] = useState<Booking | null>(null);
   const [loading, setLoading] = useState(true);
-  const [loadPayment, setLoadPayment] = useState(false);
   const [qtyLoading, setQtyLoading] = useState(false);
-  const [statusLoad, setStatusLoad] = useState(false);
   const [services, setServices] = useState<Service[]>([]);
   const [ownersNote, setOwnersNote] = useState('');
+  const [statusLoad, setStatusLoad] = useState<{ [key: string]: boolean }>({});
+  const [paymentLoad, setPaymentLoad] = useState<{ [key: string]: boolean }>({});
 
   useEffect(() => {
     if (selectedBooking) {
@@ -62,75 +62,75 @@ export default function BookingsTable() {
   }, [])
 
   // Update status
-  const updateStatus = async (id: string, newStatus: Booking["status"]) => {
-    setStatusLoad(true)
-    try {
-      const res = await fetch("/api/bookings", {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ bookingId: id, status: newStatus }),
-      });
+const updateStatus = async (id: string, newStatus: Booking["status"]) => {
+  setStatusLoad((prev) => ({ ...prev, [id]: true }));
+  try {
+    const res = await fetch("/api/bookings", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ bookingId: id, status: newStatus }),
+    });
 
-      const updated = await res.json();
-      toast({
-        title: "Success",
-        description: `Booking status updated to ${updated.status}`,
-        duration: 2000,
-      });
-      if (!res.ok) throw new Error(updated.error || "Failed to update booking");
-      setStatusLoad(false)
-      setBookings((prev) =>
-        prev.map((b) =>
-          b.id === id ? { ...b, status: updated.status } : b
-        )
-      );
-      setStatusLoad(false)
-    } catch (err) {
-      toast({
-        title: "Error",
-        description: "There was an error updating the booking status.",
-        variant: "destructive",
-        duration: 2000,
-      });
-      console.error("Failed to update booking:", err);
-      setStatusLoad(false)
-    }
-  };
+    const updated = await res.json();
+    if (!res.ok) throw new Error(updated.error || "Failed to update booking");
 
-  const updatePaymentStatus = async (id: string, newStatus: Booking["paymentStatus"]) => {
-    setLoadPayment(true)
-    try {
-      const res = await fetch("/api/bookings", {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ bookingId: id, paymentStatus: newStatus }),
-      });
+    toast({
+      title: "Success",
+      description: `Booking status updated to ${updated.status}`,
+      duration: 2000,
+    });
 
-      const updated = await res.json();
-      toast({
-        title: "Success",
-        description: `Payment status updated to ${updated.paymentStatus}`,
-        duration: 2000,
-      });
-      if (!res.ok) throw new Error(updated.error || "Failed to update payment");
-      setLoadPayment(false)
-      setBookings((prev) =>
-        prev.map((b) =>
-          b.id === id ? { ...b, paymentStatus: updated.paymentStatus } : b
-        )
-      );
-      setLoadPayment(false)
-    } catch (err) {
-      toast({
-        title: "Error",
-        description: "There was an error updating the payment status.",
-        variant: "destructive",
-        duration: 2000,
-      });
-      console.error("Failed to update payment:", err);
-      setLoadPayment(false)
-    }
-  };
+    setBookings((prev) =>
+      prev.map((b) => (b.id === id ? { ...b, status: updated.status } : b))
+    );
+  } catch (err) {
+    toast({
+      title: "Error",
+      description: "There was an error updating the booking status.",
+      variant: "destructive",
+      duration: 2000,
+    });
+    console.error("Failed to update booking:", err);
+  } finally {
+    setStatusLoad((prev) => ({ ...prev, [id]: false }));
+  }
+};
+
+
+const updatePaymentStatus = async (id: string, newStatus: Booking["paymentStatus"]) => {
+  setPaymentLoad((prev) => ({ ...prev, [id]: true }));
+  try {
+    const res = await fetch("/api/bookings", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ bookingId: id, paymentStatus: newStatus }),
+    });
+
+    const updated = await res.json();
+    if (!res.ok) throw new Error(updated.error || "Failed to update payment");
+
+    toast({
+      title: "Success",
+      description: `Payment status updated to ${updated.paymentStatus}`,
+      duration: 2000,
+    });
+
+    setBookings((prev) =>
+      prev.map((b) => (b.id === id ? { ...b, paymentStatus: updated.paymentStatus } : b))
+    );
+  } catch (err) {
+    toast({
+      title: "Error",
+      description: "There was an error updating the payment status.",
+      variant: "destructive",
+      duration: 2000,
+    });
+    console.error("Failed to update payment:", err);
+  } finally {
+    setPaymentLoad((prev) => ({ ...prev, [id]: false }));
+  }
+};
+
 
   const saveServiceQuantities = async () => {
     setQtyLoading(true)
@@ -242,10 +242,10 @@ export default function BookingsTable() {
                     <Button
                       variant="outline"
                       size="sm"
-                      disabled={statusLoad || b.status === "COMPLETED" || b.status === "CANCELLED"}
+                      disabled={statusLoad[b.id] || b.status === "COMPLETED" || b.status === "CANCELLED"}
                       className="bg-amber-400 text-white hover:bg-amber-600 hover:text-white"
                     >
-                      {statusLoad ? "Updating..." : "Change Status"}
+                      {statusLoad[b.id] ? "Updating..." : "Change Status"}
                     </Button>
                   </DropdownMenuTrigger>
                   <DropdownMenuContent>
@@ -265,10 +265,10 @@ export default function BookingsTable() {
                     <Button
                       variant="outline"
                       size="sm"
-                      disabled={loadPayment}
+                      disabled={paymentLoad[b.id]}
                       className="bg-indigo-400 hover:bg-indigo-600 text-white hover:text-white"
                     >
-                      {loadPayment ? "Updating..." : "Payment Status"}
+                      {paymentLoad[b.id] ? "Updating..." : "Payment Status"}
                     </Button>
                   </DropdownMenuTrigger>
                   <DropdownMenuContent>
