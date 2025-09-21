@@ -15,7 +15,7 @@ import {
   X,
 } from "lucide-react";
 import { signOut, useSession } from "next-auth/react";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import NotificationModal from "@/components/NotificationModal";
 import { Badge } from "@/components/ui/badge";
 import Pusher from "pusher-js";
@@ -23,7 +23,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import Image  from "next/image";
 import LMlogo from "@/public/images/logo.png";
 
-export default function SideNav() {
+export default function SideNav({initialRole}: {initialRole?: string}) {
   const { data: session } = useSession();
   const router = useRouter();
   const pathname = usePathname();
@@ -31,6 +31,8 @@ export default function SideNav() {
   const [notifOpen, setNotifOpen] = useState(false);
   const [unreadCount, setUnreadCount] = useState(0);
   const [mobileOpen, setMobileOpen] = useState(false);
+
+  const role = session?.user?.role ?? initialRole;
 
   // fetch unread count on mount
   useEffect(() => {
@@ -84,8 +86,9 @@ export default function SideNav() {
     { name: "Profile", icon: User, href: "/owner/profile" },
   ];
 
-  const navigationItems =
-    session?.user.role === "business" ? ownerNav : customerNav;
+  const navigationItems = useMemo(() => {
+    return role === "business" ? ownerNav : customerNav;
+  }, [role]);
 
   const NavLinks = () => (
     <nav className="space-y-2">
