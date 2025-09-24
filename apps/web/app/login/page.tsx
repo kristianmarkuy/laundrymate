@@ -51,14 +51,13 @@ export default function LoginPage() {
       redirect: false,
     });
 
-    setLoading(false);
-
     if (res?.error) {
       if (res.error === "UserNotFound") {
         router.push("/signup");
       } else {
         setErrors({ password: "Invalid email or password" });
       }
+      setLoading(false);
     } else {
       // grab latest session
       await fetch("/api/auth/session?update");
@@ -71,7 +70,7 @@ export default function LoginPage() {
         queryKey: ["userInfo"],
         queryFn: () => fetch("/api/fetchUserInfo").then(r => r.json()),
       });
-
+      setLoading(false);
       const role = updatedUser?.role;
       if (role === "business") {
         router.push("/owner/shops");
