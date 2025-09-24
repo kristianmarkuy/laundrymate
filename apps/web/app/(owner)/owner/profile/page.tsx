@@ -91,7 +91,7 @@ export default function ProfilePage() {
   const handleSave = async () => {
     setLoading(true);
     if (!user) return;
-    const res = await fetch("/api/updateCustomer", {
+    const res = await fetch("/api/updateUserInfo", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(user),
