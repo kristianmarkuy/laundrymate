@@ -197,11 +197,12 @@ export default function OrderDetails() {
                     "PROCESSING",
                     "READY",
                     "COMPLETED",
-                    "CANCELLED",
                   ].map((step, index, arr) => {
+                    const isCancelled = order.status === "CANCELLED";
                     const completed =
-                      step === order.status ||
-                      arr.indexOf(step) < arr.indexOf(order.status);
+                      !isCancelled &&
+                      (step === order.status ||
+                        arr.indexOf(step) < arr.indexOf(order.status));
 
                     return (
                       <div key={step} className="flex items-start">
@@ -222,7 +223,7 @@ export default function OrderDetails() {
                           {index < arr.length - 1 && (
                             <div
                               className={`w-0.5 h-12 ml-4 mt-2 ${
-                                completed ? "bg-green-200" : "bg-gray-200"
+                                completed && !isCancelled ? "bg-green-200" : "bg-gray-200"
                               }`}
                             />
                           )}
@@ -240,6 +241,7 @@ export default function OrderDetails() {
                     );
                   })}
                 </div>
+
               </div>
 
               {order.shop?.shopPhone && (
