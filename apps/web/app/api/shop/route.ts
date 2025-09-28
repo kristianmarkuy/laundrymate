@@ -1,6 +1,9 @@
+export const dynamic = "force-dynamic";
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import type { Prisma } from "@prisma/client";
+
+export const revalidate = 0;
 
 type LaundryShopWithRelations = Prisma.LaundryShopGetPayload<{
   include: {
