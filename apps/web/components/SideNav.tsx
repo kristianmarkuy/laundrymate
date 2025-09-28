@@ -13,6 +13,7 @@ import {
   WashingMachine,
   Menu,
   X,
+  TextSearch,
 } from "lucide-react";
 import { signOut, useSession } from "next-auth/react";
 import { useState, useEffect, useMemo } from "react";
@@ -81,6 +82,7 @@ export default function SideNav({initialRole}: {initialRole?: string}) {
     { name: "Services", icon: Package, href: "/owner/services" },
     { name: "Customers", icon: SquareUser, href: "/owner/customers" },
     { name: "Reports", icon: ChartNoAxesCombined, href: "/owner/reports" },
+    { name: "Reviews", icon: TextSearch, href: "/owner/reviews" },
     { name: "Profile", icon: User, href: "/owner/profile" },
   ];
 
