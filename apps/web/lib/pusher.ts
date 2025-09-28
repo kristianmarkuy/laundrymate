@@ -8,11 +8,10 @@ export const pusherServer = new Pusher({
   useTLS: true,
 });
 
-// lib/pusherClient.ts
 let client: any = null;
 
 export async function getPusherClient() {
-  if (typeof window === "undefined") return null; // only in browser
+  if (typeof window === "undefined") return null;
 
   if (client) return client; // reuse instance
 
@@ -21,8 +20,6 @@ export async function getPusherClient() {
 
   client = new Pusher(process.env.NEXT_PUBLIC_PUSHER_KEY!, {
     cluster: process.env.NEXT_PUBLIC_PUSHER_CLUSTER!,
-    // If you’re using private channels, add:
-    // authEndpoint: "/api/pusher/auth"
   });
 
   return client;

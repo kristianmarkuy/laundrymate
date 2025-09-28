@@ -4,7 +4,6 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "../auth/[...nextauth]/route";
 import { prisma } from "@/lib/prisma";
 
-// GET: Fetch all reviews for a shop
 export async function GET(req: Request) {
   const { searchParams } = new URL(req.url);
   const shopId = searchParams.get("shopId");
@@ -26,7 +25,6 @@ export async function GET(req: Request) {
 
     return NextResponse.json(reviews);
   } catch (error: any) {
-    console.error("❌ GET /api/review error:", error);
     return NextResponse.json(
       { error: "Failed to fetch reviews", details: error.message },
       { status: 500 }

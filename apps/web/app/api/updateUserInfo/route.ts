@@ -1,7 +1,7 @@
 export const dynamic = "force-dynamic"; 
 import { NextResponse } from "next/server";
-import { prisma } from "@/lib/prisma"; // your prisma instance
-import { getServerSession } from "next-auth"; // if using next-auth
+import { prisma } from "@/lib/prisma"; 
+import { getServerSession } from "next-auth";
 import { authOptions } from "../auth/[...nextauth]/route";
 
 export async function POST(req: Request) {
@@ -12,7 +12,7 @@ export async function POST(req: Request) {
     }
 
     const body = await req.json();
-    const { firstName, lastName, address, mobileNumber } = body; // only allow these
+    const { firstName, lastName, address, mobileNumber } = body;
 
     const updatedUser = await prisma.user.update({
       where: { email: session.user.email },

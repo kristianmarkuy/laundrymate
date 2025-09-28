@@ -19,7 +19,7 @@ console.log("Barangays fetched:", brgys.length);
 
     return NextResponse.json(brgys, {
         headers: {
-            "Cache-Control": "public, max-age=3600", // cache for 1h
+            "Cache-Control": "public, max-age=3600",
         },
     });
   } catch (err) {

@@ -1,4 +1,3 @@
-// app/api/bookings/route.ts
 export const dynamic = "force-dynamic"; 
 import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
@@ -49,7 +48,6 @@ export async function POST(req: Request) {
       },
     });
 
-    // 🔔 Create notification for shop owner
     const notification = await prisma.notification.create({
       data: {
         userId: booking.shop.ownerId,
@@ -59,7 +57,6 @@ export async function POST(req: Request) {
       },
     });
 
-    // 🚀 Trigger realtime event
     await pusherServer.trigger(
       `user-${booking.shop.ownerId}`,
       "new-notification",
@@ -168,7 +165,7 @@ export async function PATCH(req: Request) {
     }
 
     if (typeof ownersNote === "string") {
-      updateData.ownersNote = ownersNote; // 👈 save the note
+      updateData.ownersNote = ownersNote;
     }
 
     if (Array.isArray(services) && services.length > 0) {
@@ -199,7 +196,6 @@ export async function PATCH(req: Request) {
       notifMessage = `Your booking #${updatedBooking.bookingNumber} service quantities were updated.`;
     }
 
-    // 🔔 Notify customer
     if (notifMessage) {
       const notification = await prisma.notification.create({
         data: {
@@ -210,7 +206,6 @@ export async function PATCH(req: Request) {
         },
       });
 
-      // 🚀 Trigger realtime event for customer
       await pusherServer.trigger(
         `user-${updatedBooking.customerId}`,
         "new-notification",

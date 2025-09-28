@@ -44,7 +44,7 @@ export default function ShopMap({
 }: {
   center: [number, number] | null;
   position: [number, number] | null;
-  setPosition: (pos: [number, number]) => void; // ✅ simpler
+  setPosition: (pos: [number, number]) => void;
   setAddress: (address: string) => void;
   editable: boolean;
   shops: Shop[];
@@ -77,7 +77,7 @@ export default function ShopMap({
         if (editable) {
           const newPos: [number, number] = [e.latlng.lat, e.latlng.lng];
           setPosition(newPos);
-          fetchAddress(newPos[0], newPos[1]); // ✅ single fetch
+          fetchAddress(newPos[0], newPos[1]);
         }
       },
     });

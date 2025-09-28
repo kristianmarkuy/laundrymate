@@ -34,7 +34,6 @@ export default function SideNav({initialRole}: {initialRole?: string}) {
 
   const role = session?.user?.role ?? initialRole;
 
-  // fetch unread count on mount
   useEffect(() => {
     if (session?.user?.id) {
       fetch("/api/notification")
@@ -51,7 +50,6 @@ export default function SideNav({initialRole}: {initialRole?: string}) {
     }
   }, [session]);
 
-  // listen to Pusher for new notifications
   useEffect(() => {
     if (!session?.user?.id) return;
 
@@ -99,7 +97,7 @@ export default function SideNav({initialRole}: {initialRole?: string}) {
             key={item.name}
             onClick={() => {
               router.push(item.href);
-              setMobileOpen(false); // close drawer on click
+              setMobileOpen(false);
             }}
             className={`w-full flex items-center space-x-3 px-4 py-3 text-left text-sm transition-colors ${
               isActive

@@ -560,7 +560,8 @@ export default function ProfilePage() {
                           }))}
                           editable={isShopEditing}
                           shops={[]}
-                          center={null}                        />
+                          center={null}
+                        />
                       </div>
                     </div>
                   </div>

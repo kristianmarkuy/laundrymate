@@ -4,7 +4,7 @@ import { createClient } from "@supabase/supabase-js";
 
 const supabase = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL!,
-  process.env.SUPABASE_SERVICE_ROLE_KEY! // only server
+  process.env.SUPABASE_SERVICE_ROLE_KEY!
 );
 
 export async function PUT(
@@ -26,7 +26,7 @@ export async function PUT(
 
     const filePath = `lm-logos/${params.id}/${Date.now()}-${file.name}`;
     const { error: uploadError } = await supabase.storage
-      .from("lm-logos") // bucket name
+      .from("lm-logos")
       .upload(filePath, file, { upsert: true });
 
     if (uploadError) {

@@ -1,4 +1,3 @@
-// app/(customer)/layout.tsx
 export const dynamic = "force-dynamic"; 
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/app/api/auth/[...nextauth]/route";

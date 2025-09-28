@@ -4,7 +4,6 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "../auth/[...nextauth]/route";
 import { prisma } from "@/lib/prisma";
 
-// GET all notifications for logged-in user
 export async function GET(req: Request) {
   const session = await getServerSession(authOptions);
 
@@ -20,7 +19,6 @@ export async function GET(req: Request) {
   return NextResponse.json(notifications);
 }
 
-// POST create notification
 export async function POST(req: Request) {
   const session = await getServerSession(authOptions);
 
@@ -58,7 +56,7 @@ export async function PATCH(req: Request) {
   }
 
   const body = await req.json();
-  const { notificationIds } = body; // can be array of IDs
+  const { notificationIds } = body;
 
   if (!notificationIds || notificationIds.length === 0) {
     return NextResponse.json({ error: "No notification IDs provided" }, { status: 400 });
@@ -68,7 +66,7 @@ export async function PATCH(req: Request) {
     await prisma.notification.updateMany({
       where: {
         id: { in: notificationIds },
-        userId: session.user.id, // ✅ make sure belongs to user
+        userId: session.user.id,
       },
       data: { read: true },
     });
