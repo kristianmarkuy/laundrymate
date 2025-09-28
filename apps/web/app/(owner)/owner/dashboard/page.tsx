@@ -31,6 +31,13 @@ type DashboardStats = {
     status: string;
   }[];
   revenueTrend: { month: string; revenue: number }[];
+  latestReview: {
+    id: string;
+    rating: number;
+    comment: string | null;
+    createdAt: string;
+    customerName: string;
+  };
 };
 
 export default function ShopOwnerDashboard() {
@@ -108,7 +115,7 @@ export default function ShopOwnerDashboard() {
               <CardContent>
                 <p className="text-2xl font-bold">{stats.activeCustomers}</p>
                 <p className="text-xs">
-                  +{stats.customersChange} new this month
+                  +{stats.customersChange}% new this month
                 </p>
               </CardContent>
             </Card>
@@ -171,6 +178,42 @@ export default function ShopOwnerDashboard() {
                   <Button
                     variant="outline"
                     className="w-full mt-3 bg-purple-600 text-white hover:bg-purple-800 hover:text-white"
+                  >
+                    View All
+                  </Button>
+                </Link>
+              </CardContent>
+            </Card>
+            <Card className="shadow-lg">
+              <CardHeader>
+                <CardTitle className="text-md">Latest Review</CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-3 text-sm">
+                {stats.latestReview ? (
+                  <div className="space-y-1">
+                    <p className="font-medium">{stats.latestReview.customerName}</p>
+                    <div className="flex items-center space-x-1 text-yellow-500">
+                      {Array.from({ length: 5 }, (_, i) => (
+                        <span key={i}>
+                          {i < stats.latestReview.rating ? "★" : "☆"}
+                        </span>
+                      ))}
+                    </div>
+                    <p className="text-muted-foreground italic">
+                      {stats.latestReview.comment?.trim() || "No comment provided"}
+                    </p>
+                    <p className="text-xs text-gray-500">
+                      {new Date(stats.latestReview.createdAt).toLocaleDateString()}
+                    </p>
+                  </div>
+                ) : (
+                  <p className="text-muted-foreground">No reviews yet</p>
+                )}
+
+                <Link href={`/owner/reviews`} passHref className="flex-1">
+                  <Button
+                    variant="outline"
+                    className="w-full mt-3 bg-blue-600 text-white hover:bg-blue-800 hover:text-white"
                   >
                     View All
                   </Button>
