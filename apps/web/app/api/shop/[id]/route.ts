@@ -1,3 +1,4 @@
+export const dynamic = "force-dynamic";
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 
@@ -22,11 +23,6 @@ export async function PUT(req: Request, { params }: { params: { id: string } }) 
   try {
     const data = await req.json();
 
-    // Check if shop exists
-    let shop = await prisma.laundryShop.findUnique({
-      where: { ownerId: params.id },
-    });
-
     const shopData = {
       name: data.shopName,
       ownerName: data.ownerName,
@@ -34,26 +30,43 @@ export async function PUT(req: Request, { params }: { params: { id: string } }) 
       shopEmail: data.emailAddress,
       shopPhone: data.contactNumber,
       openingHours: data.openingHours,
-      latitude: data.position?.[0] ?? null,
-      longitude: data.position?.[1] ?? null,
+      latitude: Array.isArray(data.position) ? data.position[0] : null,
+      longitude: Array.isArray(data.position) ? data.position[1] : null,
     };
 
-    if (shop) {
-      // Update existing shop
-      shop = await prisma.laundryShop.update({
-        where: { ownerId: params.id },
-        data: shopData,
-      });
-    } else {
-      // Create new shop if it doesn't exist
-      shop = await prisma.laundryShop.create({
-        data: { ownerId: params.id, ...shopData },
-      });
-    }
+    await prisma.laundryShop.upsert({
+      where: { ownerId: params.id },
+      update: shopData,
+      create: { ownerId: params.id, ...shopData },
+    });
 
-    return NextResponse.json(shop);
+    const freshShop = await prisma.laundryShop.findUnique({
+      where: { ownerId: params.id },
+      include: {
+        owner: {
+          select: {
+            id: true,
+            firstName: true,
+            lastName: true,
+            email: true,
+            mobileNumber: true,
+          },
+        },
+        services: {
+          select: {
+            id: true,
+            name: true,
+            category: true,
+            price: true,
+            unit: true,
+          },
+        },
+      },
+    });
+
+    return NextResponse.json(freshShop, { status: 200 });
   } catch (err) {
-    console.error(err);
+    console.error("PUT /shop error:", err);
     return NextResponse.json({ error: "Update failed" }, { status: 500 });
   }
 }
