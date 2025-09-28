@@ -68,9 +68,21 @@ export default function ShopOwnerDashboard() {
           <Loader />
         </div>
       ) : isError || !stats ? (
-      <p className="p-4 text-red-500 flex justify-center bg-gray-50">
-        {(error as Error)?.message ?? "Failed to load dashboard"}
-      </p>
+          <div className="col-span-full flex items-center justify-center bg-gray-50 h-[calc(100vh-64px)]">
+            <div className="rounded-2xl bg-white shadow-lg p-6 sm:p-8 text-center w-full max-w-md">
+              <h2 className="text-xl sm:text-2xl font-semibold mb-3 sm:mb-4 text-gray-800">
+                No Data Yet
+              </h2>
+              <p className="text-gray-600 mb-4 sm:mb-6">
+                Please update your shop details in your profile.
+              </p>
+              <Link href="/owner/profile">
+                <Button className="w-full sm:w-auto bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 text-white px-6 sm:px-8 py-2 rounded-lg font-medium transition-colors">
+                  Go to Profile
+                </Button>
+              </Link>
+            </div>
+          </div>
       ) : (
         <div className="bg-gray-50 space-y-6 p-4">
           {/* Stats Overview */}
