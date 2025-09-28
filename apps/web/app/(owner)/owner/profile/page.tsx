@@ -12,8 +12,8 @@ import { Textarea } from "@/components/ui/textarea";
 import dynamic from "next/dynamic";
 import { useQueryClient } from "@tanstack/react-query";
 import PageHeader from "@/components/PageHeader";
-import { supabaseClient } from "@/lib/supabase-client";
 import Image from "next/image";
+import { useUpdateShop } from "@/hooks/useShopUpdate";
 
 type UserInfo = {
   id: string;
@@ -120,49 +120,21 @@ export default function ProfilePage() {
     }
   };
 
-  const handleSaveSettings = async () => {
+  const updateShop = useUpdateShop(user?.id || "");
+
+  const handleSaveSettings = () => {
     setLoading(true);
-    if (!user) return;
-
-    const res = await fetch(`/api/shop/${user.id}`, {
-      method: "PUT",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(shopForm),
+    updateShop.mutate(shopForm, {
+      onSuccess: (freshShops) => {
+        console.log("Updated shop list in UI:", freshShops);
+      },
+      onSettled: () => {
+        setIsShopEditing(false);
+        setLoading(false);
+      },
     });
-
-    if (res.ok) {
-      const updated = await res.json();
-
-      toast({
-        title: "Shop updated",
-        description: "Your shop details were saved successfully.",
-        duration: 2000,
-      });
-      setShopForm({
-        shopName: updated.name,
-        ownerName: updated.ownerName,
-        address: updated.address,
-        contactNumber: updated.shopPhone,
-        emailAddress: updated.shopEmail,
-        openingHours: updated.openingHours ?? "",
-        position: updated.latitude && updated.longitude ? [updated.latitude, updated.longitude] : null,
-      });
-
-      queryClient.invalidateQueries({ queryKey: ["shops"] });
-
-      setLoading(false);
-      setIsShopEditing(false);
-    } else {
-      toast({
-        title: "Update failed",
-        description: "Could not save shop details.",
-        variant: "destructive",
-        duration: 2000,
-      });
-      setLoading(false);
-      setIsShopEditing(false);
-    }
   };
+
 
   const handleLogoUpload = async () => {
     if (!logoFile || !user) return;
@@ -193,7 +165,6 @@ export default function ProfilePage() {
       description: "Your shop logo was uploaded successfully.",
     });
 
-    queryClient.invalidateQueries({ queryKey: ["shops"] });
   };
 
 
