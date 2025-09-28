@@ -217,7 +217,7 @@ export default function SideNav({initialRole}: {initialRole?: string}) {
       {/* Notifications Modal */}
       <NotificationModal
         open={notifOpen}
-        onOpenChange={setNotifOpen}
+        onOpenChange={() => setNotifOpen(false)}
         onClearUnread={() => setUnreadCount(0)}
       />
     </>
