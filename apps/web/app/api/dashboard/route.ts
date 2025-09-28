@@ -5,9 +5,15 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/app/api/auth/[...nextauth]/route";
 import { startOfMonth, subMonths } from "date-fns";
 
+// Helper: calculate percentage change safely
 function calcChange(current: number, previous: number) {
   if (previous > 0) return ((current - previous) / previous) * 100;
   return current > 0 ? 100 : 0;
+}
+
+// Helper: format percentage safely (avoids NaN or string issues)
+function safeNum(n: number) {
+  return Number.isFinite(n) ? Number(n.toFixed(1)) : 0;
 }
 
 export async function GET() {
@@ -23,7 +29,10 @@ export async function GET() {
       select: { laundryShop: { select: { id: true } } },
     });
     if (!owner?.laundryShop) {
-      return NextResponse.json({ error: "Owner or shop not found" }, { status: 404 });
+      return NextResponse.json(
+        { error: "Owner or shop not found" },
+        { status: 404 }
+      );
     }
 
     const shopId = owner.laundryShop.id;
@@ -46,6 +55,7 @@ export async function GET() {
       activeCustomers,
       customersThisMonth,
       customersLastMonth,
+      latestReview,
     ] = await Promise.all([
       prisma.booking.count({ where: { shopId } }),
 
@@ -79,8 +89,8 @@ export async function GET() {
         { month: number; year: number; revenue: number }[]
       >`
         SELECT 
-          EXTRACT(MONTH FROM "createdAt") as month,
-          EXTRACT(YEAR FROM "createdAt") as year,
+          EXTRACT(MONTH FROM "createdAt")::int as month,
+          EXTRACT(YEAR FROM "createdAt")::int as year,
           SUM("total") as revenue
         FROM "Booking"
         WHERE "shopId" = ${shopId} AND "createdAt" >= ${sixMonthsAgo}
@@ -88,32 +98,53 @@ export async function GET() {
         ORDER BY year, month;
       `,
 
-      // Distinct customers
-      prisma.booking.findMany({
+      // ✅ Optimized COUNT(DISTINCT) queries
+      prisma.$queryRaw<{ count: number }[]>`
+        SELECT COUNT(DISTINCT "customerId")::int as count
+        FROM "Booking"
+        WHERE "shopId" = ${shopId};
+      `,
+      prisma.$queryRaw<{ count: number }[]>`
+        SELECT COUNT(DISTINCT "customerId")::int as count
+        FROM "Booking"
+        WHERE "shopId" = ${shopId} AND "createdAt" >= ${thisMonthStart};
+      `,
+      prisma.$queryRaw<{ count: number }[]>`
+        SELECT COUNT(DISTINCT "customerId")::int as count
+        FROM "Booking"
+        WHERE "shopId" = ${shopId}
+          AND "createdAt" >= ${lastMonthStart}
+          AND "createdAt" < ${thisMonthStart};
+      `,
+
+      prisma.review.findFirst({
         where: { shopId },
-        distinct: ["customerId"],
-        select: { customerId: true },
-      }),
-      prisma.booking.findMany({
-        where: { shopId, createdAt: { gte: thisMonthStart } },
-        distinct: ["customerId"],
-        select: { customerId: true },
-      }),
-      prisma.booking.findMany({
-        where: { shopId, createdAt: { gte: lastMonthStart, lt: thisMonthStart } },
-        distinct: ["customerId"],
-        select: { customerId: true },
+        orderBy: { createdAt: "desc" },
+        include: {
+          customer: {
+            select: { firstName: true, lastName: true, email: true },
+          },
+        },
       }),
     ]);
 
     // Compute changes
     const bookingsChange = calcChange(bookingsThisMonth, bookingsLastMonth);
-    const revenueChange = calcChange(revenueThisMonth._sum.total || 0, revenueLastMonth._sum.total || 0);
-    const customersChange = calcChange(customersThisMonth.length, customersLastMonth.length);
+    const revenueChange = calcChange(
+      revenueThisMonth._sum.total || 0,
+      revenueLastMonth._sum.total || 0
+    );
+    const customersChange = calcChange(
+      customersThisMonth[0].count,
+      customersLastMonth[0].count
+    );
 
     const totalRevenue = revenueTotal._sum.total || 0;
 
-    const monthNames = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+    const monthNames = [
+      "Jan", "Feb", "Mar", "Apr", "May", "Jun",
+      "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
+    ];
     const revenueTrend = monthlyRevenue.map((m) => ({
       month: `${monthNames[m.month - 1]} ${m.year}`,
       revenue: Number(m.revenue),
@@ -121,11 +152,11 @@ export async function GET() {
 
     return NextResponse.json({
       totalBookings,
-      bookingsChange: Number(bookingsChange.toFixed(1)),
+      bookingsChange: safeNum(bookingsChange),
       totalRevenue,
-      revenueChange: Number(revenueChange.toFixed(1)),
-      activeCustomers: activeCustomers.length,
-      customersChange: Number(customersChange.toFixed(1)),
+      revenueChange: safeNum(revenueChange),
+      activeCustomers: activeCustomers[0].count,
+      customersChange: safeNum(customersChange),
       servicesOffered,
       recentBookings: recentBookings.map((b) => ({
         id: b.bookingNumber,
@@ -133,9 +164,26 @@ export async function GET() {
         status: b.status.toLowerCase(),
       })),
       revenueTrend,
+      latestReview: latestReview
+        ? {
+            id: latestReview.id,
+            rating: latestReview.rating,
+            comment: latestReview.comment,
+            createdAt: latestReview.createdAt,
+            customerName: [
+              latestReview.customer.firstName,
+              latestReview.customer.lastName,
+            ]
+              .filter(Boolean)
+              .join(" "),
+          }
+        : null,
     });
   } catch (error) {
     console.error("Error fetching dashboard data:", error);
-    return NextResponse.json({ error: "Failed to fetch dashboard" }, { status: 500 });
+    return NextResponse.json(
+      { error: "Failed to fetch dashboard" },
+      { status: 500 }
+    );
   }
 }
