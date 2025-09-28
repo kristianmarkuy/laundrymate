@@ -10,7 +10,6 @@ import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { toast } from "@/hooks/use-toast";
 import { Textarea } from "@/components/ui/textarea";
 import dynamic from "next/dynamic";
-import { useQueryClient } from "@tanstack/react-query";
 import PageHeader from "@/components/PageHeader";
 import Image from "next/image";
 import { useUpdateShop } from "@/hooks/useShopUpdate";
@@ -38,7 +37,6 @@ type ShopForm = {
 };
 
 export default function ProfilePage() {
-  const queryClient = useQueryClient();
   const [user, setUser] = useState<UserInfo | null>(null);
   const [activeTab, setActiveTab] = useState("profile");
   const [isEditing, setIsEditing] = useState(false);
@@ -178,7 +176,6 @@ export default function ProfilePage() {
       <div className="flex-1">
         <PageHeader headerLabel="Profile" subHeaderLabel="Manage your profile and shop settings" />
         <div className="w-full p-4">
-          {/* Profile Card */}
           <Card className="mb-8">
             <CardContent className="p-6">
               <div className="flex items-center justify-between">

@@ -12,13 +12,11 @@ export function useUpdateShop(ownerId: string) {
         body: JSON.stringify(shopForm),
       });
       if (!res.ok) throw new Error("Failed to update shop");
-      return res.json(); // updated shop from backend
+      return res.json();
     },
     onSuccess: async () => {
-      // 1. Invalidate cache
       await queryClient.invalidateQueries({ queryKey: ["shops"] });
 
-      // 2. Force refetch to get the latest list
       const freshShops = await queryClient.fetchQuery({
         queryKey: ["shops"],
         queryFn: async () => {
@@ -29,7 +27,6 @@ export function useUpdateShop(ownerId: string) {
         },
       });
 
-      console.log("✅ Fresh shops after update:", freshShops);
 
       toast({
         title: "Shop updated",
@@ -37,7 +34,6 @@ export function useUpdateShop(ownerId: string) {
         duration: 2000,
       });
 
-      // 🔑 Return fresh shops so caller can use them immediately if needed
       return freshShops;
     },
     onError: () => {
