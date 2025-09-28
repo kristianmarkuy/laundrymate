@@ -42,7 +42,7 @@ interface Barangay {
   longitude: number;
 }
 
-export default function LaundryMateApp() {
+export default function Shops() {
   const { data: session } = useSession();
   const [activeView, setActiveView] = useState<"map" | "list">("map");
   const [selectedBrgy, setSelectedBrgy] = useState<Barangay | null>(null);
@@ -54,11 +54,15 @@ export default function LaundryMateApp() {
   } = useQuery<Shop[]>({
     queryKey: ["shops"],
     queryFn: async () => {
-      const res = await fetch("/api/shop");
+      const res = await fetch("/api/shop", { cache: "no-store" });
       if (!res.ok) throw new Error("Failed to fetch shops");
       const json = await res.json();
       return json.data;
     },
+    staleTime: 0,
+    refetchOnWindowFocus: true,
+    refetchOnMount: "always",
+    refetchInterval: 5000
   });
 
   const { data: brgyList } = useQuery<Barangay[]>({
@@ -93,7 +97,6 @@ export default function LaundryMateApp() {
         </h2>
         <p className="text-gray-600 text-sm">Find your nearby laundry shops</p>
 
-        {/* Barangay Filter */}
         <div className="mt-3">
           <select
             value={selectedBrgy?.id ?? ""}
@@ -131,7 +134,7 @@ export default function LaundryMateApp() {
             setPosition={() => {}}
             setAddress={() => {}}
             editable={false}
-            shops={filteredShops}
+            shops={shopList || []}
           />
         ) : (
           <div className="p-4 h-full overflow-y-auto">
