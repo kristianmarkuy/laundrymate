@@ -45,10 +45,10 @@ export default function ReviewsHeader({
           </div>
 
           <div className="flex items-center gap-6 text-sm">
-            <div className="flex items-center gap-2">
+            {/* <div className="flex items-center gap-2">
               <TrendingUp className="w-4 h-4 text-green-300" />
               <span className="text-blue-100">98% Positive Feedback</span>
-            </div>
+            </div> */}
             <div className="flex items-center gap-2">
               <Users className="w-4 h-4 text-blue-300" />
               <span className="text-blue-100">Verified Customers</span>
