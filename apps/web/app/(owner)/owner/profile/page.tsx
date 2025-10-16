@@ -42,6 +42,7 @@ export default function ProfilePage() {
   const [isEditing, setIsEditing] = useState(false);
   const [isShopEditing, setIsShopEditing] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [logoUploadLoading, setUploadLogoLoading] = useState<boolean>(false);
 
   const [shopForm, setShopForm] = useState<ShopForm>({
     shopName: "",
@@ -133,37 +134,42 @@ export default function ProfilePage() {
     });
   };
 
-
   const handleLogoUpload = async () => {
     if (!logoFile || !user) return;
 
-    const formData = new FormData();
-    formData.append("file", logoFile);
+    setUploadLogoLoading(true);
 
-    const res = await fetch(`/api/shop/${user.id}/logo`, {
-      method: "PUT",
-      body: formData,
-    });
+    try {
+      const formData = new FormData();
+      formData.append("file", logoFile);
 
-    const data = await res.json();
+      const res = await fetch(`/api/shop/${user.id}/logo`, {
+        method: "PUT",
+        body: formData,
+      });
 
-    if (!res.ok) {
+      const data = await res.json();
+
+      if (!res.ok) throw new Error(data.error || "Upload failed");
+
+      setLogoUrl(data.logoUrl);
+      toast({
+        title: "Logo updated",
+        description: "Your shop logo was uploaded successfully.",
+      });
+    } catch (err: any) {
       toast({
         title: "Upload failed",
-        description: data.error || "Something went wrong",
+        description: err.message || "Something went wrong.",
         variant: "destructive",
       });
-      return;
+    } finally {
+      setUploadLogoLoading(false);
+      setIsShopEditing(false);
+      setLogoFile(null);
     }
-
-    setLogoUrl(data.logoUrl);
-
-    toast({
-      title: "Logo updated",
-      description: "Your shop logo was uploaded successfully.",
-    });
-
   };
+
 
 
   const profileTabs = [
@@ -405,10 +411,11 @@ export default function ProfilePage() {
                       {logoFile && (
                         <Button
                           variant="outline"
-                          disabled={loading}
+                          disabled={logoUploadLoading}
                           onClick={handleLogoUpload}
+                          className="bg-purple-600 text-white hover:bg-white hover:text-purple-600 hover:border-purple-600"
                         >
-                          Upload
+                          {logoUploadLoading ? "Uploading..." : "Upload"}
                         </Button>
                       )}
                     </div>
