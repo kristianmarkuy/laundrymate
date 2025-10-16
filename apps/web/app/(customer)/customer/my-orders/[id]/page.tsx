@@ -1,7 +1,8 @@
 "use client";
 
-import { useParams } from "next/navigation";
-import { useQuery } from "@tanstack/react-query";
+import { useParams, useRouter } from "next/navigation";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useState } from "react";
 import {
   ArrowLeft,
   Calendar,
@@ -10,9 +11,19 @@ import {
   CheckCircle2,
   Truck,
   Package,
+  Clipboard,
 } from "lucide-react";
 import Loader from "@/components/Loader";
 import Link from "next/link";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+  DialogFooter,
+} from "@/components/ui/dialog"
+import { Button } from "@/components/ui/button";
 
 const statusColors: Record<string, string> = {
   PENDING: "bg-yellow-600",
@@ -25,6 +36,10 @@ const statusColors: Record<string, string> = {
 
 export default function OrderDetails() {
   const { id } = useParams<{ id: string }>();
+  const router = useRouter();
+  const queryClient = useQueryClient();
+  const [open, setOpen] = useState(false);
+
 
   const { data: order, isLoading, error } = useQuery({
     queryKey: ["booking", id],
@@ -34,6 +49,22 @@ export default function OrderDetails() {
       return res.json();
     },
   });
+
+  const cancelMutation = useMutation({
+    mutationFn: async () => {
+      const res = await fetch(`/api/bookings/customer/${id}/cancel`, {
+        method: "PATCH",
+      });
+      if (!res.ok) throw new Error("Failed to cancel order");
+      return res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["booking", id] });
+      setOpen(false);
+      router.refresh();
+    },
+  });
+
 
   return (
     <div className="min-h-screen bg-gray-50">
@@ -51,7 +82,7 @@ export default function OrderDetails() {
           <div className="mb-6">
             <Link className="flex items-center text-gray-600 hover:text-gray-800 mb-4" href={'/customer/my-orders'}>
               <ArrowLeft size={16} className="mr-2" />
-              Back to orders
+              Back to Orders
             </Link>
 
             <div className="bg-white rounded-lg shadow-sm border p-6">
@@ -179,6 +210,47 @@ export default function OrderDetails() {
                     </div>
                   </div>
                 )}
+
+                {["PENDING", "ACCEPTED"].includes(order.status) && (
+                  <>
+                    <div className="mt-6 pt-3 border-t">
+                      <Button
+                        variant="destructive"
+                        onClick={() => setOpen(true)}
+                        disabled={cancelMutation.isPending}
+                      >
+                        {cancelMutation.isPending ? "Cancelling..." : "Cancel Order"}
+                      </Button>
+                    </div>
+
+                    <Dialog open={open} onOpenChange={setOpen}>
+                      <DialogContent>
+                        <DialogHeader>
+                          <DialogTitle>Cancel this order?</DialogTitle>
+                          <DialogDescription>
+                            This action cannot be undone. Once cancelled, the shop will be notified and you won’t be able to revert it.
+                          </DialogDescription>
+                        </DialogHeader>
+                        <DialogFooter className="flex justify-end gap-2">
+                          <Button
+                            variant="outline"
+                            onClick={() => setOpen(false)}
+                            disabled={cancelMutation.isPending}
+                          >
+                            Keep Order
+                          </Button>
+                          <Button
+                            variant="destructive"
+                            onClick={() => cancelMutation.mutate()}
+                            disabled={cancelMutation.isPending}
+                          >
+                            {cancelMutation.isPending ? "Cancelling..." : "Confirm Cancel"}
+                          </Button>
+                        </DialogFooter>
+                      </DialogContent>
+                    </Dialog>
+                  </>
+                )}
               </div>
             </div>
 
@@ -247,7 +319,7 @@ export default function OrderDetails() {
               {order.shop?.shopPhone && (
                 <div className="bg-white rounded-lg shadow-sm border p-6">
                   <h3 className="text-lg font-semibold text-gray-900 mb-6 flex items-center">
-                    <Phone className="mr-2" size={20} />
+                    <Clipboard className="mr-2" size={20} />
                     Contact
                   </h3>
                   <div className="space-y-4">
