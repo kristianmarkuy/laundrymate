@@ -51,27 +51,36 @@ export default function RegistrationPage() {
         body: JSON.stringify(data),
       });
 
+      const result = await res.json();
+
       if (res.ok) {
         toast({
           title: "Registration Successful",
           description: "You can now log in with your credentials.",
         });
         reset();
-        setLoading(false);
-        router.push("/login")
+        router.push("/login");
       } else {
-        const { error } = await res.json();
-        console.error(error);
-        setLoading(false);
-        setError(error.message);
+        const errorMessage =
+          result?.error ||
+          "Something went wrong. Please try again.";
+
+        setError(errorMessage);
         toast({
           title: "Registration Failed",
-          description: error.message || "Something went wrong. Please try again.",
+          description: errorMessage,
           variant: "destructive",
         });
       }
     } catch (err) {
       console.error(err);
+      toast({
+        title: "Network Error",
+        description: "Unable to connect to the server. Please try again later.",
+        variant: "destructive",
+      });
+    } finally {
+      setLoading(false);
     }
   };
 
