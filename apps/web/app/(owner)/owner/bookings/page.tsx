@@ -201,7 +201,15 @@ const updatePaymentStatus = async (id: string, newStatus: Booking["paymentStatus
           <Loader />
         </div>
       ) : bookings.length === 0 ? (
-        <p className="text-gray-500 text-center">No bookings found</p>
+        <>
+          <div className="col-span-full flex items-center justify-center">
+            <div className="rounded-2xl bg-white shadow-lg p-6 sm:p-8 text-center w-full max-w-md">
+              <h2 className="text-xl sm:text-2xl font-semibold text-gray-800">
+                No Bookings Yet
+              </h2>
+            </div>
+          </div>
+        </>
       ) : (
         <div className="grid sm:grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 p-4">
           {bookings.map((b) => (
