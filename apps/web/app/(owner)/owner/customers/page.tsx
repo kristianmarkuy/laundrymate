@@ -114,6 +114,16 @@ export default function CustomersPage() {
               <div className="p-20 flex justify-center">
                 <Loader />
               </div>
+            ) : ( customers.length === 0 ) ? (
+              <>
+                <div className="col-span-full flex items-center justify-center">
+                  <div className=" p-6 sm:p-8 text-center w-full max-w-md">
+                    <h2 className="text-xl sm:text-2xl font-semibold text-gray-800">
+                      No Customers Yet
+                    </h2>
+                  </div>
+                </div>
+              </>
             ) : (
               <>
                 {/* Desktop Table */}
