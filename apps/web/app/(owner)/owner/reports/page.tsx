@@ -15,6 +15,7 @@ import autoTable from "jspdf-autotable";
 import { Button } from "@/components/ui/button";
 import SummaryCard from "@/components/SummaryCard";
 import PageHeader from "@/components/PageHeader";
+import { useQuery } from "@tanstack/react-query";
 
 type ReportOrder = {
   id: string;
@@ -42,6 +43,18 @@ const paymentStatusConfig: any = {
   UNPAID: { bg: "bg-rose-600", text: "text-white", label: "Unpaid" },
   PARTIAL: { bg: "bg-yellow-600", text: "text-white", label: "Partial" },
 };
+interface UserInfo {
+  id: string;
+  email: string;
+  laundryShop?: { id: string; name: string, url: string } | null;
+}
+
+// fetch user info
+async function fetchUserInfo(): Promise<UserInfo> {
+  const res = await fetch("/api/fetchUserInfo");
+  if (!res.ok) throw new Error("Failed to fetch user info");
+  return res.json();
+}
 
 export default function LaundryReportsPage() {
   const [orders, setOrders] = useState<ReportOrder[]>([]);
@@ -52,6 +65,11 @@ export default function LaundryReportsPage() {
   const [startDate, setStartDate] = useState<string>("");
   const [endDate, setEndDate] = useState<string>("");
 
+  const { data: shopData } = useQuery({
+    queryKey: ["userInfo"],
+    queryFn: fetchUserInfo,
+  });
+
   useEffect(() => {
     const fetchData = async () => {
       const res = await fetch("/api/reports");
@@ -61,14 +79,14 @@ export default function LaundryReportsPage() {
     fetchData();
   }, []);
 
-  const totalOrders = orders.length;
-  const totalRevenue = orders.reduce((sum, o) => sum + o.amount, 0);
-  const completedOrders = orders.filter((o) => o.status === "completed").length;
-  const activeOrders = orders.filter(
-    (o) => o.status === "pending" || o.status === "processing"
+  const totalOrders = orders?.length;
+  const totalRevenue = orders?.reduce((sum, o) => sum + o.amount, 0);
+  const completedOrders = orders?.filter((o) => o.status === "completed").length;
+  const activeOrders = orders?.filter(
+    (o) => o.status === "pending" || o.status === "processing" || o.status === "accepted" || o.status === "ready"
   ).length;
 
-  const filteredData = orders.filter((o) => {
+  const filteredData = orders?.filter((o) => {
     const matchesSearch =
       o.customerName.toLowerCase().includes(searchTerm.toLowerCase()) ||
       o.id.toLowerCase().includes(searchTerm.toLowerCase()) ||
@@ -84,43 +102,81 @@ export default function LaundryReportsPage() {
     return matchesSearch && matchesStatus && matchesDate;
   });
 
-  const totalPages = Math.ceil(filteredData.length / itemsPerPage);
+  const totalPages = Math.ceil(filteredData?.length / itemsPerPage);
   const startIndex = (currentPage - 1) * itemsPerPage;
-  const paginatedData = filteredData.slice(
+  const paginatedData = filteredData?.slice(
     startIndex,
     startIndex + itemsPerPage
   );
 
-  const handleExportPDF = () => {
+  const handleExportPDF = async () => {
     const doc = new jsPDF();
+    const margin = 14;
+    const logoUrl = shopData?.laundryShop?.url;
 
-    const totalOrdersFiltered = filteredData.length;
-    const totalRevenueFiltered = filteredData.reduce(
+    if (logoUrl) {
+      try {
+        // Fetch the image from Supabase
+        const response = await fetch(logoUrl);
+        const blob = await response.blob();
+
+        // Load the image to get its natural dimensions
+        const img : any = await new Promise((resolve) => {
+          const image = new Image();
+          image.onload = () => resolve(image);
+          image.src = URL.createObjectURL(blob);
+        });
+
+        // Calculate responsive width based on page width
+        const pageWidth = doc.internal.pageSize.getWidth();
+        const maxWidth = pageWidth * 0.15; // 15% of page width
+        const scale = maxWidth / img.width;
+        const imgWidth = maxWidth;
+        const imgHeight = img.height * scale;
+
+        // Add the image aligned with table edge
+        doc.addImage(
+          logoUrl,
+          "JPEG",
+          pageWidth - imgWidth - margin,
+          10,
+          imgWidth,
+          imgHeight
+        );
+      } catch (err) {
+        console.error("Logo load failed:", err);
+      }
+    }
+
+    const totalOrdersFiltered = filteredData ? filteredData.length : 0;
+    const totalRevenueFiltered = filteredData?.reduce(
       (sum, o) => sum + o.amount,
       0
     );
-    const completedOrdersFiltered = filteredData.filter(
+    const completedOrdersFiltered = filteredData?.filter(
       (o) => o.status === "completed"
     ).length;
-    const activeOrdersFiltered = filteredData.filter(
+    const activeOrdersFiltered = filteredData?.filter(
       (o) => o.status === "pending" || o.status === "processing"
     ).length;
 
     doc.setFontSize(18);
-    doc.text("Report", 14, 20);
+    doc.text("Report", margin, 20);
 
     doc.setFontSize(12);
-    doc.text(`Total Orders: ${totalOrdersFiltered}`, 14, 30);
-    doc.text(`Total Revenue: Php ${totalRevenueFiltered.toFixed(2)}`, 14, 37);
-    doc.text(`Completed: ${completedOrdersFiltered}`, 14, 44);
-    doc.text(`Active: ${activeOrdersFiltered}`, 14, 51);
+    doc.text(`Shop: ${shopData?.laundryShop?.name || "N/A"}`, margin, 27);
+    doc.text(`Total Orders: ${totalOrdersFiltered}`, margin, 34);
+    doc.text(`Total Revenue: Php ${totalRevenueFiltered?.toFixed(2)}`, margin, 41);
+    doc.text(`Completed: ${completedOrdersFiltered}`, margin, 48);
+    doc.text(`Active: ${activeOrdersFiltered}`, margin, 55);
 
     autoTable(doc, {
-      startY: 60,
+      startY: 65,
+      margin: { left: margin, right: margin },
       head: [
         ["Order ID", "Customer", "Phone", "Services", "Amount", "Status", "Payment"],
       ],
-      body: filteredData.map((o) => [
+      body: filteredData?.map((o) => [
         o.id,
         o.customerName,
         o.mobileNumber || "N/A",
@@ -136,6 +192,7 @@ export default function LaundryReportsPage() {
     doc.save("laundry-report.pdf");
   };
 
+
   return (
     <>
     <PageHeader headerLabel="Reports" subHeaderLabel="Manage and track all your laundry orders and customer data" />
@@ -143,22 +200,22 @@ export default function LaundryReportsPage() {
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
         <SummaryCard
           title="Total Orders"
-          value={totalOrders}
+          value={totalOrders? totalOrders : 0}
           icon={<Package className="h-6 w-6 text-blue-600" />}
         />
         <SummaryCard
           title="Total Revenue"
-          value={`₱${totalRevenue.toFixed(2)}`}
+          value={`₱ ${totalRevenue ? totalRevenue?.toFixed(2) : 0}`}
           icon={<PhilippinePeso className="h-6 w-6 text-green-600" />}
         />
         <SummaryCard
           title="Completed"
-          value={completedOrders}
+          value={completedOrders ? completedOrders : 0}
           icon={<Calendar className="h-6 w-6 text-rose-600" />}
         />
         <SummaryCard
           title="Active"
-          value={activeOrders}
+          value={activeOrders ? activeOrders : 0}
           icon={<Users className="h-6 w-6 text-indigo-600" />}
         />
       </div>
@@ -221,6 +278,7 @@ export default function LaundryReportsPage() {
 
           {/* Export Button */}
           <Button
+            disabled={filteredData?.length === 0 || !filteredData}
             className="flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700"
             onClick={handleExportPDF}
           >
@@ -243,7 +301,7 @@ export default function LaundryReportsPage() {
               </tr>
             </thead>
             <tbody className="bg-white divide-y divide-gray-200">
-              {paginatedData.map((order) => (
+              {paginatedData?.map((order) => (
                 <tr key={order.id} className="hover:bg-gray-50">
                   <td className="px-6 py-4">
                     <div className="text-sm font-medium text-gray-900">
@@ -300,7 +358,7 @@ export default function LaundryReportsPage() {
 
         {/* Mobile Cards */}
         <div className="md:hidden divide-y divide-gray-200">
-          {paginatedData.map((order) => (
+          {paginatedData?.map((order) => (
             <div key={order.id} className="p-4 bg-white">
               <div className="flex justify-between items-center mb-2">
                 <span className="text-sm font-semibold text-gray-900">
