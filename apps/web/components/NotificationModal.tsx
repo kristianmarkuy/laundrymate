@@ -50,7 +50,7 @@ export default function NotificationModal({
           await fetch("/api/notification", {
             method: "PATCH",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ ids: unread.map((n) => n.id) }),
+            body: JSON.stringify({ notificationIds: unread.map((n) => n.id) }),
           });
           setNotifications((prev) =>
             prev.map((n) => (unread.some((u) => u.id === n.id) ? { ...n, read: true } : n))
