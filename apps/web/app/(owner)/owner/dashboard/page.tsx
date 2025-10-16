@@ -41,21 +41,26 @@ type DashboardStats = {
 };
 
 export default function ShopOwnerDashboard() {
+
   const {
-    data: stats,
-    isLoading,
-    isError,
-    error,
-  } = useQuery<DashboardStats>({
-    queryKey: ["dashboardStats"],
-    queryFn: async () => {
-      const res = await fetch("/api/dashboard");
-      if (!res.ok) {
-        throw new Error("Failed to fetch dashboard stats");
-      }
-      return res.json();
-    },
-  });
+  data: stats,
+  isLoading,
+  isError,
+  error,
+} = useQuery<DashboardStats | null>({
+  queryKey: ["dashboardStats"],
+  queryFn: async () => {
+    const res = await fetch("/api/dashboard");
+    const data = await res.json();
+    if (!res.ok) {
+      if (res.status === 404) return null; // no shop yet
+      throw new Error(data.error || "Failed to fetch dashboard stats");
+    }
+    return data;
+  },
+  refetchOnWindowFocus: false,
+  retry: false,
+});
 
   return (
     <>
@@ -97,7 +102,7 @@ export default function ShopOwnerDashboard() {
               <CardContent>
                 <p className="text-2xl font-bold">{stats.totalBookings}</p>
                 <p className="text-xs">
-                  +{stats.bookingsChange}% from last month
+                  {stats.bookingsChange}% from last month
                 </p>
               </CardContent>
             </Card>
@@ -112,7 +117,7 @@ export default function ShopOwnerDashboard() {
                   ₱{stats.totalRevenue.toLocaleString()}
                 </p>
                 <p className="text-xs">
-                  +{stats.revenueChange}% from last month
+                  {stats.revenueChange}% from last month
                 </p>
               </CardContent>
             </Card>
@@ -127,7 +132,7 @@ export default function ShopOwnerDashboard() {
               <CardContent>
                 <p className="text-2xl font-bold">{stats.activeCustomers}</p>
                 <p className="text-xs">
-                  +{stats.customersChange}% new this month
+                  {stats.customersChange}% new this month
                 </p>
               </CardContent>
             </Card>
