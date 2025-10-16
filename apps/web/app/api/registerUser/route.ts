@@ -18,15 +18,27 @@ export async function POST(req: Request) {
 
     const { email, password, firstName, lastName, address, role, mobileNumber } = parsed.data;
 
-    // Check if user already exists
-    const existingUser = await prisma.user.findUnique({
+    const existingEmail = await prisma.user.findUnique({
       where: { email },
     });
-    if (existingUser) {
+    if (existingEmail) {
       return NextResponse.json(
-        { error: "User already exists" },
+        { error: "Email is already in use." },
         { status: 400 }
       );
+    }
+
+    // Check if mobile number already exists (if provided)
+    if (mobileNumber) {
+      const existingMobile = await prisma.user.findUnique({
+        where: { mobileNumber },
+      });
+      if (existingMobile) {
+        return NextResponse.json(
+          { error: "Mobile number is already in use." },
+          { status: 400 }
+        );
+      }
     }
 
     // Hash password
