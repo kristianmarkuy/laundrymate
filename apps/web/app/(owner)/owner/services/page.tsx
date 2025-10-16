@@ -223,6 +223,7 @@ export default function LaundryServices() {
         )}
 
         {/* Add Service Card */}
+        {user?.laundryShop?.id &&         
         <div
           className="bg-gray-100 border-dashed border-2 border-gray-300 rounded-2xl flex flex-col justify-center items-center cursor-pointer hover:bg-gray-200 transition p-6"
           onClick={() => {
@@ -233,7 +234,8 @@ export default function LaundryServices() {
         >
           <Plus className="w-8 sm:w-10 h-8 sm:h-10 text-gray-500" />
           <p className="text-gray-600 font-medium mt-2 text-sm sm:text-base">Add Service</p>
-        </div>
+        </div>}
+
       </div>
 
       {showForm && (
