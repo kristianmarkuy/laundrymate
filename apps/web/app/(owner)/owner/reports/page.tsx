@@ -16,11 +16,12 @@ import { Button } from "@/components/ui/button";
 import SummaryCard from "@/components/SummaryCard";
 import PageHeader from "@/components/PageHeader";
 import { useQuery } from "@tanstack/react-query";
+import LaundryMateLogo from "@/public/images/logo.png";
 
 type ReportOrder = {
   id: string;
   customerName: string;
-  mobileNumber: string;
+  phone: string;
   services: { name: string; category: string; quantity: number; price: number }[];
   amount: number;
   status: string;
@@ -90,7 +91,7 @@ export default function LaundryReportsPage() {
     const matchesSearch =
       o.customerName.toLowerCase().includes(searchTerm.toLowerCase()) ||
       o.id.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      o.mobileNumber?.includes(searchTerm);
+      o.phone?.includes(searchTerm);
 
     const matchesStatus = statusFilter === "all" || o.status === statusFilter;
 
@@ -109,69 +110,70 @@ export default function LaundryReportsPage() {
     startIndex + itemsPerPage
   );
 
+
   const handleExportPDF = async () => {
     const doc = new jsPDF();
     const margin = 14;
+    const pageWidth = doc.internal.pageSize.getWidth();
+    const pageHeight = doc.internal.pageSize.getHeight();
     const logoUrl = shopData?.laundryShop?.url;
 
+    let base64Logo: string | null = null;
     if (logoUrl) {
       try {
-        // Fetch the image from Supabase
         const response = await fetch(logoUrl);
         const blob = await response.blob();
 
-        // Load the image to get its natural dimensions
-        const img : any = await new Promise((resolve) => {
-          const image = new Image();
-          image.onload = () => resolve(image);
-          image.src = URL.createObjectURL(blob);
+        base64Logo = await new Promise<string>((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onloadend = () => resolve(reader.result as string);
+          reader.onerror = reject;
+          reader.readAsDataURL(blob);
         });
-
-        // Calculate responsive width based on page width
-        const pageWidth = doc.internal.pageSize.getWidth();
-        const maxWidth = pageWidth * 0.15; // 15% of page width
-        const scale = maxWidth / img.width;
-        const imgWidth = maxWidth;
-        const imgHeight = img.height * scale;
-
-        // Add the image aligned with table edge
-        doc.addImage(
-          logoUrl,
-          "JPEG",
-          pageWidth - imgWidth - margin,
-          10,
-          imgWidth,
-          imgHeight
-        );
       } catch (err) {
-        console.error("Logo load failed:", err);
+        console.error("Shop logo load failed:", err);
       }
     }
 
-    const totalOrdersFiltered = filteredData ? filteredData.length : 0;
-    const totalRevenueFiltered = filteredData?.reduce(
-      (sum, o) => sum + o.amount,
-      0
-    );
-    const completedOrdersFiltered = filteredData?.filter(
-      (o) => o.status === "completed"
-    ).length;
-    const activeOrdersFiltered = filteredData?.filter(
-      (o) => o.status === "pending" || o.status === "processing"
-    ).length;
-
+    // --- Header ---
     doc.setFontSize(18);
-    doc.text("Report", margin, 20);
+    doc.text("Shop Summary", margin, 20);
+
+    if (base64Logo) {
+      const maxWidth = pageWidth * 0.15;
+      const logoHeight = maxWidth;
+      doc.addImage(base64Logo, "JPEG", pageWidth - maxWidth - margin, 10, maxWidth, logoHeight);
+    }
+
+    // --- Summary section ---
+    const totalOrdersFiltered = filteredData ? filteredData.length : 0;
+    const totalRevenueFiltered = filteredData?.reduce((sum, o) => sum + o.amount, 0) || 0;
+    const completedOrdersFiltered = filteredData?.filter((o) => o.status === "completed").length || 0;
+    const activeOrdersFiltered = filteredData?.filter(
+      (o) => ["pending", "processing", "accepted", "ready"].includes(o.status)
+    ).length || 0;
 
     doc.setFontSize(12);
-    doc.text(`Shop: ${shopData?.laundryShop?.name || "N/A"}`, margin, 27);
-    doc.text(`Total Orders: ${totalOrdersFiltered}`, margin, 34);
-    doc.text(`Total Revenue: Php ${totalRevenueFiltered?.toFixed(2)}`, margin, 41);
-    doc.text(`Completed: ${completedOrdersFiltered}`, margin, 48);
-    doc.text(`Active: ${activeOrdersFiltered}`, margin, 55);
+    const startY = 30;
+    doc.text(`Shop: ${shopData?.laundryShop?.name || "N/A"}`, margin, startY);
+    doc.text(`Total Orders: ${totalOrdersFiltered}`, margin, startY + 5);
+    doc.text(`Total Revenue: Php ${totalRevenueFiltered.toFixed(2)}`, margin, startY + 10);
+    doc.text(`Completed: ${completedOrdersFiltered}`, margin, startY + 15);
+    doc.text(`Active: ${activeOrdersFiltered}`, margin, startY + 20);
 
+    // --- Preload LaundryMate logo for responsive sizing ---
+    const logoImg = await new Promise<HTMLImageElement>((resolve, reject) => {
+      const img = new Image();
+      img.src = LaundryMateLogo.src;
+      img.onload = () => resolve(img);
+      img.onerror = reject;
+    });
+
+    const logoAspectRatio = logoImg.height / logoImg.width;
+
+    // --- Table data ---
     autoTable(doc, {
-      startY: 65,
+      startY: startY + 25,
       margin: { left: margin, right: margin },
       head: [
         ["Order ID", "Customer", "Phone", "Services", "Amount", "Status", "Payment"],
@@ -179,7 +181,7 @@ export default function LaundryReportsPage() {
       body: filteredData?.map((o) => [
         o.id,
         o.customerName,
-        o.mobileNumber || "N/A",
+        o.phone || "N/A",
         o.services.map((s) => `${s.name} (${s.quantity})`).join(", "),
         `Php ${o.amount.toFixed(2)}`,
         statusConfig[o.status]?.label || o.status,
@@ -187,11 +189,38 @@ export default function LaundryReportsPage() {
       ]),
       styles: { fontSize: 8 },
       headStyles: { fillColor: [59, 130, 246] },
+
+      didDrawPage: function (data) {
+        const maxWidth = Math.min(pageWidth * 0.25, 35);
+        const imgHeight = maxWidth * logoAspectRatio;
+
+        // Bottom-right logo (properly scaled)
+        doc.addImage(
+          logoImg,
+          "PNG",
+          pageWidth - maxWidth - margin,
+          pageHeight - imgHeight - margin,
+          maxWidth,
+          imgHeight
+        );
+
+        // Page number
+        const pageCount = doc.getNumberOfPages();
+        doc.setFontSize(8);
+        doc.text(`Page ${data.pageNumber} of ${pageCount}`, margin, pageHeight - margin - 2);
+      },
     });
 
-    doc.save("laundry-report.pdf");
-  };
+    // --- Output handling ---
+    const pdfBlob = doc.output("blob");
+    const blobUrl = URL.createObjectURL(pdfBlob);
 
+    if (/Mobi|Android|iPhone|iPad/i.test(navigator.userAgent)) {
+      window.open(blobUrl, "_blank");
+    } else {
+      doc.save("laundry-report.pdf");
+    }
+  };
 
   return (
     <>
@@ -322,7 +351,7 @@ export default function LaundryReportsPage() {
                       {order.customerName}
                     </div>
                     <div className="text-sm text-gray-500">
-                      {order.mobileNumber}
+                      {order.phone}
                     </div>
                   </td>
                   <td className="px-6 py-4">
@@ -380,7 +409,7 @@ export default function LaundryReportsPage() {
                 </p>
               )}
               <p className="text-xs text-gray-500 mb-2">
-                Phone: {order.mobileNumber || "N/A"}
+                Phone: {order.phone || "N/A"}
               </p>
 
               <div className="mb-2">
