@@ -6,13 +6,13 @@ import { Button } from "@/components/ui/button";
 import { PhilippinePeso, ShoppingBag, Users, ClipboardList } from "lucide-react";
 import Link from "next/link";
 import {
-  LineChart,
-  Line,
   XAxis,
   YAxis,
   Tooltip,
   CartesianGrid,
   ResponsiveContainer,
+  BarChart,
+  Bar,
 } from "recharts";
 import Loader from "@/components/Loader";
 import PageHeader from "@/components/PageHeader";
@@ -160,21 +160,21 @@ export default function ShopOwnerDashboard() {
             </CardHeader>
             <CardContent>
               <ResponsiveContainer width="100%" height={300}>
-                <LineChart data={stats.revenueTrend}>
+                <BarChart 
+                  data={stats.revenueTrend.slice(-5)} 
+                  barCategoryGap="40%" // wider gap between bars
+                  barSize={30} // fixed bar width
+                >
                   <CartesianGrid strokeDasharray="3 3" />
                   <XAxis dataKey="month" />
                   <YAxis />
                   <Tooltip />
-                  <Line
-                    type="monotone"
-                    dataKey="revenue"
-                    stroke="#4f46e5"
-                    strokeWidth={2}
-                  />
-                </LineChart>
+                  <Bar dataKey="revenue" fill="#4f46e5" radius={[6, 6, 0, 0]} />
+                </BarChart>
               </ResponsiveContainer>
             </CardContent>
           </Card>
+
 
           {/* Recent Bookings */}
           <div className="grid md:grid-cols-2 gap-6">
