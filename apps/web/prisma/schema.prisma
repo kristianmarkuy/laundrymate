@@ -123,17 +123,6 @@ model BookingService {
   booking   Booking  @relation(fields: [bookingId], references: [id])
   service   Service  @relation(fields: [serviceId], references: [id])
 
-  updates   BookingServiceUpdate[]
-}
-
-model BookingServiceUpdate {
-  id             String   @id @default(cuid())
-  bookingServiceId String
-  previousQuantity Int
-  newQuantity      Int
-  updatedAt        DateTime @default(now())
-
-  bookingService BookingService @relation(fields: [bookingServiceId], references: [id])
 }
 
 model Notification {
