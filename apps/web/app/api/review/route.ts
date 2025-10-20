@@ -3,7 +3,9 @@ import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "../auth/[...nextauth]/route";
 import { prisma } from "@/lib/prisma";
+import { pusherServer } from "@/lib/pusher";
 
+// ----------------- GET REVIEWS -----------------
 export async function GET(req: Request) {
   const { searchParams } = new URL(req.url);
   const shopId = searchParams.get("shopId");
@@ -25,6 +27,7 @@ export async function GET(req: Request) {
 
     return NextResponse.json(reviews);
   } catch (error: any) {
+    console.error("❌ GET /api/review error:", error);
     return NextResponse.json(
       { error: "Failed to fetch reviews", details: error.message },
       { status: 500 }
@@ -32,7 +35,7 @@ export async function GET(req: Request) {
   }
 }
 
-// POST: Create a review (only if user has a booking in that shop)
+// ----------------- POST REVIEW (with notification) -----------------
 export async function POST(req: Request) {
   const session = await getServerSession(authOptions);
 
@@ -48,12 +51,10 @@ export async function POST(req: Request) {
   }
 
   try {
-    // Ensure user has at least one booking in this shop
+    // Ensure the user has at least one booking in this shop
     const bookingExists = await prisma.booking.findFirst({
-      where: {
-        shopId,
-        customerId: session.user.id,
-      },
+      where: { shopId, customerId: session.user.id },
+      include: { shop: { select: { ownerId: true, name: true } } },
     });
 
     if (!bookingExists) {
@@ -63,7 +64,7 @@ export async function POST(req: Request) {
       );
     }
 
-    // Create the review
+    // Create review
     const review = await prisma.review.create({
       data: {
         shopId,
@@ -71,9 +72,12 @@ export async function POST(req: Request) {
         rating,
         comment,
       },
+      include: {
+        customer: { select: { firstName: true, lastName: true } },
+      },
     });
 
-    // Update shop rating + reviewCount
+    // Update average rating + review count
     const agg = await prisma.review.aggregate({
       where: { shopId },
       _avg: { rating: true },
@@ -87,6 +91,22 @@ export async function POST(req: Request) {
         reviewCount: agg._count.rating,
       },
     });
+
+    // Notify shop owner (real-time)
+    const message = `New review from ${review.customer.firstName} (${rating}★)`;
+    const notification = await prisma.notification.create({
+      data: {
+        userId: bookingExists.shop.ownerId,
+        message,
+        type: "review",
+      },
+    });
+
+    await pusherServer.trigger(
+      `user-${bookingExists.shop.ownerId}`,
+      "new-notification",
+      notification
+    );
 
     return NextResponse.json(review, { status: 201 });
   } catch (error: any) {
