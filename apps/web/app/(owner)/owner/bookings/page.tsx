@@ -257,7 +257,7 @@ const updatePaymentStatus = async (id: string, newStatus: Booking["paymentStatus
                     </Button>
                   </DropdownMenuTrigger>
                   <DropdownMenuContent>
-                    {Object.keys(statusColors).map((s) => (
+                    {["PENDING", "ACCEPTED", "PROCESSING", "READY FOR PICKUP", "COMPLETED", "CANCELLED"].map((s) => (
                       <DropdownMenuItem
                         key={s}
                         onClick={() => updateStatus(b.id, s as Booking["status"])}

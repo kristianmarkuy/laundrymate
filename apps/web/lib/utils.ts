@@ -15,7 +15,7 @@ export type BookingStatus =
   | "PENDING"
   | "ACCEPTED"
   | "PROCESSING"
-  | "READY"
+  | "READY FOR PICKUP"
   | "COMPLETED"
   | "CANCELLED"
 
@@ -23,7 +23,7 @@ export const statusColors: Record<BookingStatus, string> = {
   PENDING: "bg-yellow-600",
   ACCEPTED: "bg-blue-600",
   PROCESSING: "bg-purple-600",
-  READY: "bg-orange-600",
+  "READY FOR PICKUP": "bg-orange-600",
   COMPLETED: "bg-green-600",
   CANCELLED: "bg-red-600",
 }
