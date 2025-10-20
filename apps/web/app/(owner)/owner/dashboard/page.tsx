@@ -69,8 +69,52 @@ export default function ShopOwnerDashboard() {
         subHeaderLabel="Overview of your shop's performance"
       />
       {isLoading ? (
-        <div className="flex justify-center items-center h-[calc(100vh-64px)] bg-gray-50">
-          <Loader />
+        <div className="bg-gray-50 space-y-6 p-4 animate-pulse">
+          {/* Stats Overview Skeleton */}
+          <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4">
+            {Array.from({ length: 4 }).map((_, i) => (
+              <Card key={i} className="rounded-lg shadow-lg">
+                <CardHeader className="flex flex-row items-center justify-between pb-2">
+                  <div className="h-4 w-24 bg-gray-200 rounded" />
+                  <div className="h-5 w-5 bg-gray-200 rounded-full" />
+                </CardHeader>
+                <CardContent className="space-y-2">
+                  <div className="h-7 w-16 bg-gray-200 rounded" />
+                  <div className="h-3 w-24 bg-gray-200 rounded" />
+                </CardContent>
+              </Card>
+            ))}
+          </div>
+
+          {/* Chart Skeleton */}
+          <Card className="shadow-lg">
+            <CardHeader>
+              <div className="h-4 w-40 bg-gray-200 rounded" />
+            </CardHeader>
+            <CardContent>
+              <div className="h-[300px] bg-gray-200 rounded" />
+            </CardContent>
+          </Card>
+
+          {/* Recent Bookings + Latest Review Skeleton */}
+          <div className="grid md:grid-cols-2 gap-6">
+            {Array.from({ length: 2 }).map((_, i) => (
+              <Card key={i} className="shadow-lg">
+                <CardHeader>
+                  <div className="h-4 w-32 bg-gray-200 rounded" />
+                </CardHeader>
+                <CardContent className="space-y-3">
+                  {Array.from({ length: 3 }).map((_, j) => (
+                    <div key={j} className="flex justify-between items-center">
+                      <div className="h-3 w-24 bg-gray-200 rounded" />
+                      <div className="h-3 w-16 bg-gray-200 rounded" />
+                    </div>
+                  ))}
+                  <div className="h-9 w-full bg-gray-200 rounded" />
+                </CardContent>
+              </Card>
+            ))}
+          </div>
         </div>
       ) : isError || !stats ? (
           <div className="col-span-full flex items-center justify-center bg-gray-50 h-[calc(100vh-64px)]">

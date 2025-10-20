@@ -144,7 +144,20 @@ export default function NotificationModal({
 
         <div className="space-y-2 max-h-[60vh] overflow-y-auto">
           {loading ? (
-            <div className="p-4 text-center text-gray-500">Loading...</div>
+            <div className="space-y-3">
+              {Array.from({ length: 4 }).map((_, i) => (
+                <div
+                  key={i}
+                  className="p-4 border border-l-4 rounded-lg bg-gray-50 animate-pulse"
+                >
+                  <div className="space-y-2">
+                    <div className="h-3 w-3/4 bg-gray-200 rounded" />
+                    <div className="h-3 w-1/2 bg-gray-200 rounded" />
+                  </div>
+                  <div className="h-3 w-24 bg-gray-200 rounded mt-3" />
+                </div>
+              ))}
+            </div>
           ) : filteredNotifications.length === 0 ? (
             <div className="p-4 text-center text-gray-500">
               No notifications

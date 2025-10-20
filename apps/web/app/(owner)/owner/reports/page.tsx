@@ -34,7 +34,7 @@ const statusConfig: any = {
   pending: { bg: "bg-yellow-600", text: "text-white", label: "Pending" },
   accepted: { bg: "bg-blue-600", text: "text-white", label: "Accepted" },
   processing: { bg: "bg-purple-600", text: "text-white", label: "Processing" },
-  ready: { bg: "bg-orange-600", text: "text-white", label: "Ready" },
+  "ready for pickup": { bg: "bg-orange-600", text: "text-white", label: "Ready" },
   completed: { bg: "bg-green-600", text: "text-white", label: "Completed" },
   cancelled: { bg: "bg-red-600", text: "text-white", label: "Cancelled" },
 };
@@ -92,7 +92,7 @@ useEffect(() => {
   const totalRevenue = orders?.reduce((sum, o) => sum + o.amount, 0);
   const completedOrders = orders?.filter((o) => o.status === "completed").length;
   const activeOrders = orders?.filter(
-    (o) => o.status === "pending" || o.status === "processing" || o.status === "accepted" || o.status === "ready"
+    (o) => o.status === "pending" || o.status === "processing" || o.status === "accepted" || o.status === "ready for pickup"
   ).length;
 
   const filteredData = orders?.filter((o) => {
@@ -306,7 +306,7 @@ useEffect(() => {
                 <option value="pending">Pending</option>
                 <option value="accepted">Accepted</option>
                 <option value="processing">Processing</option>
-                <option value="ready">Ready</option>
+                <option value="ready for pickup">Ready For Pickup</option>
                 <option value="completed">Completed</option>
                 <option value="cancelled">Cancelled</option>
               </select>

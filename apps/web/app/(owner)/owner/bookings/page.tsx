@@ -22,6 +22,7 @@ import { Input } from "@/components/ui/input";
 import { Booking, mapBooking, Service, statusColors } from "@/lib/utils";
 import { toast } from '@/hooks/use-toast';
 import PageHeader from "@/components/PageHeader";
+import { Skeleton } from "@/components/ui/skeleton";
 
 export default function BookingsTable() {
   const [bookings, setBookings] = useState<Booking[]>([]);
@@ -197,9 +198,32 @@ const updatePaymentStatus = async (id: string, newStatus: Booking["paymentStatus
       <PageHeader headerLabel="Bookings" subHeaderLabel="Manage your bookings" />
 
       {loading ? (
-        <div className="flex justify-center items-center h-full">
-          <Loader />
-        </div>
+      <div className="grid sm:grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 p-4">
+        {Array.from({ length: 6 }).map((_, i) => (
+          <Card
+            key={i}
+            className="py-3 px-5 shadow-md flex flex-col justify-between rounded-xl border border-gray-200"
+          >
+            <div className="flex justify-between items-center mb-3">
+              <Skeleton className="h-5 w-24 rounded-sm" />
+              <Skeleton className="h-5 w-20 rounded-sm" />
+            </div>
+
+            <div className="space-y-2">
+              <Skeleton className="h-4 w-32" />
+              <Skeleton className="h-4 w-24" />
+              <Skeleton className="h-4 w-40" />
+              <Skeleton className="h-4 w-20" />
+            </div>
+
+            <div className="flex flex-col gap-2 mt-4">
+              <Skeleton className="h-8 w-full rounded-md" />
+              <Skeleton className="h-8 w-full rounded-md" />
+              <Skeleton className="h-8 w-full rounded-md" />
+            </div>
+          </Card>
+        ))}
+      </div>
       ) : bookings.length === 0 ? (
         <>
           <div className="col-span-full flex items-center justify-center">

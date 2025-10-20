@@ -111,8 +111,52 @@ export default function CustomersPage() {
 
           <div className="bg-white rounded-lg shadow-sm border border-gray-200 overflow-hidden">
             {loading ? (
-              <div className="p-20 flex justify-center">
-                <Loader />
+              <div className="p-4">
+                {/* Desktop skeleton table */}
+                <div className="hidden md:block overflow-x-auto">
+                  <table className="w-full">
+                    <thead className="bg-gray-50 border-b border-gray-200">
+                      <tr>
+                        <Th>Customer Name</Th>
+                        <Th>Phone Number</Th>
+                        <Th>Email</Th>
+                        <Th>Bookings</Th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-gray-200">
+                      {Array.from({ length: 6 }).map((_, i) => (
+                        <tr key={i} className="animate-pulse">
+                          <td className="px-6 py-4">
+                            <div className="h-4 bg-gray-200 rounded w-40" />
+                          </td>
+                          <td className="px-6 py-4">
+                            <div className="h-4 bg-gray-200 rounded w-28" />
+                          </td>
+                          <td className="px-6 py-4">
+                            <div className="h-4 bg-gray-200 rounded w-52" />
+                          </td>
+                          <td className="px-6 py-4">
+                            <div className="h-4 bg-gray-200 rounded w-16" />
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+
+                {/* Mobile skeleton cards */}
+                <div className="md:hidden divide-y divide-gray-200">
+                  {Array.from({ length: 6 }).map((_, i) => (
+                    <div key={i} className="p-4 bg-white animate-pulse">
+                      <div className="flex justify-between items-center mb-2">
+                        <div className="h-4 bg-gray-200 rounded w-32" />
+                        <div className="h-3 bg-gray-200 rounded w-12" />
+                      </div>
+                      <div className="h-3 bg-gray-200 rounded w-40 mb-2" />
+                      <div className="h-3 bg-gray-200 rounded w-52" />
+                    </div>
+                  ))}
+                </div>
               </div>
             ) : ( customers.length === 0 ) ? (
               <>
@@ -127,40 +171,41 @@ export default function CustomersPage() {
             ) : (
               <>
                 {/* Desktop Table */}
-                <div className="hidden md:block overflow-x-auto">
-                  <table className="w-full">
-                    <thead className="bg-gray-50 border-b border-gray-200">
-                      <tr>
-                        <Th>Customer Name</Th>
-                        <Th>Phone Number</Th>
-                        <Th>Email</Th>
-                        <Th>Bookings</Th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-gray-200">
-                      {sortedCustomers.map((c) => (
-                        <tr
-                          key={c.id}
-                          className="hover:bg-gray-50 transition-colors duration-150"
-                        >
-                          <td className="px-6 py-4 text-sm font-medium text-gray-900">
-                            {c.firstName} {c.lastName}
-                          </td>
-                          <td className="px-6 py-4 text-sm text-gray-600">
-                            {c.mobileNumber || "-"}
-                          </td>
-                          <td className="px-6 py-4 text-sm text-gray-600">
-                            {c.email}
-                          </td>
-                          <td className="px-6 py-4 text-sm text-gray-600">
-                            {c.Booking.length} orders
-                          </td>
+                <div className="p-4">
+                  <div className="hidden md:block overflow-x-auto">
+                    <table className="w-full">
+                      <thead className="bg-gray-50 border-b border-gray-200">
+                        <tr>
+                          <Th>Customer Name</Th>
+                          <Th>Phone Number</Th>
+                          <Th>Email</Th>
+                          <Th>Bookings</Th>
                         </tr>
-                      ))}
-                    </tbody>
-                  </table>
+                      </thead>
+                      <tbody className="divide-y divide-gray-200">
+                        {sortedCustomers.map((c) => (
+                          <tr
+                            key={c.id}
+                            className="hover:bg-gray-50 transition-colors duration-150"
+                          >
+                            <td className="px-6 py-4 text-sm font-medium text-gray-900">
+                              {c.firstName} {c.lastName}
+                            </td>
+                            <td className="px-6 py-4 text-sm text-gray-600">
+                              {c.mobileNumber || "-"}
+                            </td>
+                            <td className="px-6 py-4 text-sm text-gray-600">
+                              {c.email}
+                            </td>
+                            <td className="px-6 py-4 text-sm text-gray-600">
+                              {c.Booking.length} orders
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
                 </div>
-
                 {/* Mobile Cards */}
                 <div className="md:hidden divide-y divide-gray-200">
                   {sortedCustomers.map((c) => (

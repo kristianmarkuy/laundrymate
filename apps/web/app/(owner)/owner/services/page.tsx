@@ -8,6 +8,7 @@ import { toast } from "@/hooks/use-toast";
 import { Button } from "@/components/ui/button";
 import Link from "next/link";
 import PageHeader from "@/components/PageHeader";
+import { Skeleton } from "@/components/ui/skeleton";
 
 interface Service {
   id: string | number;
@@ -51,12 +52,12 @@ export default function LaundryServices() {
   const [showForm, setShowForm] = useState(false);
   const [editingId, setEditingId] = useState<string | number | null>(null);
 
-  const { data: user } = useQuery({
+  const { data: user, isLoading: userLoading } = useQuery({
     queryKey: ["userInfo"],
     queryFn: fetchUserInfo,
   });
 
-  const { data: services = [], isLoading } = useQuery({
+  const { data: services = [], isLoading: servicesLoading } = useQuery({
     queryKey: ["services", user?.laundryShop?.id],
     queryFn: () => fetchServices(user!.laundryShop!.id),
     enabled: !!user?.laundryShop?.id,
@@ -133,15 +134,40 @@ export default function LaundryServices() {
     Textiles: <Sofa className="w-6 h-6 text-purple-700" />,
   };
 
+  const loadingAny = userLoading || servicesLoading;
+
   return (
     <div className="mx-auto bg-gray-50 min-h-screen">
       <PageHeader headerLabel="Services" subHeaderLabel="Manage your laundry services" />
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 p-4">
-        {isLoading ? (
-          <div className="col-span-full flex items-center justify-center h-40">
-            <Loader />
-          </div>
+        {loadingAny ? (
+          <>
+            {Array.from({ length: 6 }).map((_, i) => (
+              <div
+                key={i}
+                className="bg-white shadow-md rounded-2xl p-4 sm:p-5 flex flex-col justify-between border"
+              >
+                <div className="flex justify-between items-start">
+                  <div className="space-y-2">
+                    <Skeleton className="h-5 w-32 rounded-sm" />
+                    <Skeleton className="h-4 w-20 rounded-sm" />
+                  </div>
+                  <Skeleton className="w-10 h-10 rounded-full" />
+                </div>
+
+                <div className="mt-4">
+                  <Skeleton className="h-7 w-24 mb-1 rounded-sm" />
+                  <Skeleton className="h-4 w-16" />
+                </div>
+
+                <div className="flex gap-2 mt-6">
+                  <Skeleton className="h-8 w-20 rounded-lg" />
+                  <Skeleton className="h-8 w-20 rounded-lg" />
+                </div>
+              </div>
+            ))}
+          </>
         ) : !user?.laundryShop?.id ? (
           <div className="col-span-full flex items-center justify-center">
             <div className="rounded-2xl bg-white shadow-lg p-6 sm:p-8 text-center w-full max-w-md">
