@@ -29,7 +29,7 @@ const statusColors: Record<string, string> = {
   PENDING: "bg-yellow-600",
   ACCEPTED: "bg-blue-600",
   PROCESSING: "bg-purple-600",
-  READY: "bg-orange-600",
+  "READY FOR PICKUP": "bg-orange-600",
   COMPLETED: "bg-green-600",
   CANCELLED: "bg-red-600",
 };
@@ -267,7 +267,7 @@ export default function OrderDetails() {
                     "PENDING",
                     "ACCEPTED",
                     "PROCESSING",
-                    "READY",
+                    "READY FOR PICKUP",
                     "COMPLETED",
                   ].map((step, index, arr) => {
                     const isCancelled = order.status === "CANCELLED";
