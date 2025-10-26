@@ -161,13 +161,14 @@ useEffect(() => {
       (o) => ["pending", "processing", "accepted", "ready"].includes(o.status)
     ).length || 0;
 
-    doc.setFontSize(12);
+    doc.setFontSize(10);
     const startY = 30;
     doc.text(`Shop: ${shopData?.laundryShop?.name || "N/A"}`, margin, startY);
     doc.text(`Total Orders: ${totalOrdersFiltered}`, margin, startY + 5);
     doc.text(`Total Revenue: Php ${totalRevenueFiltered.toFixed(2)}`, margin, startY + 10);
     doc.text(`Completed: ${completedOrdersFiltered}`, margin, startY + 15);
     doc.text(`Active: ${activeOrdersFiltered}`, margin, startY + 20);
+    doc.text(`Generated on: ${new Date().toLocaleString()}`, margin, startY + 25);
 
     // --- Preload LaundryMate logo for responsive sizing ---
     const logoImg = await new Promise<HTMLImageElement>((resolve, reject) => {
@@ -181,8 +182,8 @@ useEffect(() => {
 
     // --- Table data ---
     autoTable(doc, {
-      startY: startY + 25,
-      margin: { left: margin, right: margin },
+      startY: startY + 30,
+      margin: { left: margin, right: margin, bottom: 40 },
       head: [
         ["Order ID", "Customer", "Phone", "Services", "Amount", "Status", "Payment"],
       ],
