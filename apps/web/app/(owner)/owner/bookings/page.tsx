@@ -1,137 +1,125 @@
-"use client";
+"use client"
 
-import { useState, useEffect } from "react";
-import { Card } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
+import { useState, useEffect } from "react"
+import { useQuery } from "@tanstack/react-query"
+import { Card } from "@/components/ui/card"
+import { Button } from "@/components/ui/button"
+import { Badge } from "@/components/ui/badge"
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+} from "@/components/ui/dropdown-menu"
 import {
   Dialog,
   DialogContent,
   DialogHeader,
   DialogTitle,
   DialogDescription,
-} from "@/components/ui/dialog";
-import Loader from "@/components/Loader";
-import { Input } from "@/components/ui/input";
-import { Booking, mapBooking, Service, statusColors } from "@/lib/utils";
-import { toast } from '@/hooks/use-toast';
-import PageHeader from "@/components/PageHeader";
-import { Skeleton } from "@/components/ui/skeleton";
+} from "@/components/ui/dialog"
+import { Input } from "@/components/ui/input"
+import { Skeleton } from "@/components/ui/skeleton"
+import { Booking, mapBooking, Service, statusColors } from "@/lib/utils"
+import { toast } from "@/hooks/use-toast"
+import PageHeader from "@/components/PageHeader"
 
 export default function BookingsTable() {
-  const [bookings, setBookings] = useState<Booking[]>([]);
-  const [selectedBooking, setSelectedBooking] = useState<Booking | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [qtyLoading, setQtyLoading] = useState(false);
-  const [services, setServices] = useState<Service[]>([]);
-  const [ownersNote, setOwnersNote] = useState('');
-  const [statusLoad, setStatusLoad] = useState<{ [key: string]: boolean }>({});
-  const [paymentLoad, setPaymentLoad] = useState<{ [key: string]: boolean }>({});
+  const [selectedBooking, setSelectedBooking] = useState<Booking | null>(null)
+  const [qtyLoading, setQtyLoading] = useState(false)
+  const [services, setServices] = useState<Service[]>([])
+  const [ownersNote, setOwnersNote] = useState("")
+  const [statusLoad, setStatusLoad] = useState<{ [key: string]: boolean }>({})
+  const [paymentLoad, setPaymentLoad] = useState<{ [key: string]: boolean }>({})
+
+  const {
+    data: bookings = [],
+    isLoading,
+    refetch,
+  } = useQuery<Booking[], Error>({
+    queryKey: ["shopBookings"],
+    queryFn: async () => {
+      const res = await fetch("/api/bookings")
+      const data = await res.json()
+      if (!res.ok) throw new Error(data.error || "Failed to fetch bookings")
+      return data.map(mapBooking)
+    },
+    staleTime: 0,
+    refetchInterval: 5000,
+    refetchOnMount: "always",
+  })
 
   useEffect(() => {
     if (selectedBooking) {
-      setServices(selectedBooking.services.map(s => ({ ...s })));
-      setOwnersNote(selectedBooking.ownersNote || '');
+      setServices(selectedBooking.services.map((s) => ({ ...s })))
+      setOwnersNote(selectedBooking.ownersNote || "")
     }
-  }, [selectedBooking]);
+  }, [selectedBooking])
 
-  useEffect(() => {
-    const fetchBookings = async () => {
-      try {
-        setLoading(true)
-        const res = await fetch("/api/bookings")
-        const data = await res.json()
+  const updateStatus = async (id: string, newStatus: Booking["status"]) => {
+    setStatusLoad((prev) => ({ ...prev, [id]: true }))
+    try {
+      const res = await fetch("/api/bookings", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ bookingId: id, status: newStatus }),
+      })
 
-        if (!res.ok) throw new Error(data.error || "Failed to fetch bookings")
+      const updated = await res.json()
+      if (!res.ok) throw new Error(updated.error || "Failed to update booking")
 
-        const mapped: Booking[] = data.map(mapBooking)
-        setBookings(mapped)
-      } catch (err) {
-        console.error("Error fetching bookings:", err)
-      } finally {
-        setLoading(false)
-      }
+      toast({
+        title: "Success",
+        description: `Booking status updated to ${updated.status}`,
+        duration: 2000,
+      })
+
+      await refetch()
+    } catch (err) {
+      toast({
+        title: "Error",
+        description: "There was an error updating the booking status.",
+        variant: "destructive",
+      })
+      console.error("Failed to update booking:", err)
+    } finally {
+      setStatusLoad((prev) => ({ ...prev, [id]: false }))
     }
-
-    fetchBookings()
-  }, [])
-
-  // Update status
-const updateStatus = async (id: string, newStatus: Booking["status"]) => {
-  setStatusLoad((prev) => ({ ...prev, [id]: true }));
-  try {
-    const res = await fetch("/api/bookings", {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ bookingId: id, status: newStatus }),
-    });
-
-    const updated = await res.json();
-    if (!res.ok) throw new Error(updated.error || "Failed to update booking");
-
-    toast({
-      title: "Success",
-      description: `Booking status updated to ${updated.status}`,
-      duration: 2000,
-    });
-
-    setBookings((prev) =>
-      prev.map((b) => (b.id === id ? { ...b, status: updated.status } : b))
-    );
-  } catch (err) {
-    toast({
-      title: "Error",
-      description: "There was an error updating the booking status.",
-      variant: "destructive",
-      duration: 2000,
-    });
-    console.error("Failed to update booking:", err);
-  } finally {
-    setStatusLoad((prev) => ({ ...prev, [id]: false }));
   }
-};
 
+  const updatePaymentStatus = async (
+    id: string,
+    newStatus: Booking["paymentStatus"]
+  ) => {
+    setPaymentLoad((prev) => ({ ...prev, [id]: true }))
+    try {
+      const res = await fetch("/api/bookings", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ bookingId: id, paymentStatus: newStatus }),
+      })
 
-const updatePaymentStatus = async (id: string, newStatus: Booking["paymentStatus"]) => {
-  setPaymentLoad((prev) => ({ ...prev, [id]: true }));
-  try {
-    const res = await fetch("/api/bookings", {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ bookingId: id, paymentStatus: newStatus }),
-    });
+      const updated = await res.json()
+      if (!res.ok) throw new Error(updated.error || "Failed to update payment")
 
-    const updated = await res.json();
-    if (!res.ok) throw new Error(updated.error || "Failed to update payment");
+      toast({
+        title: "Success",
+        description: `Payment status updated to ${updated.paymentStatus}`,
+        duration: 2000,
+      })
 
-    toast({
-      title: "Success",
-      description: `Payment status updated to ${updated.paymentStatus}`,
-      duration: 2000,
-    });
-
-    setBookings((prev) =>
-      prev.map((b) => (b.id === id ? { ...b, paymentStatus: updated.paymentStatus } : b))
-    );
-  } catch (err) {
-    toast({
-      title: "Error",
-      description: "There was an error updating the payment status.",
-      variant: "destructive",
-      duration: 2000,
-    });
-    console.error("Failed to update payment:", err);
-  } finally {
-    setPaymentLoad((prev) => ({ ...prev, [id]: false }));
+      await refetch()
+    } catch (err) {
+      toast({
+        title: "Error",
+        description: "There was an error updating the payment status.",
+        variant: "destructive",
+      })
+      console.error("Failed to update payment:", err)
+    } finally {
+      setPaymentLoad((prev) => ({ ...prev, [id]: false }))
+    }
   }
-};
-
 
   const saveServiceQuantities = async () => {
     setQtyLoading(true)
@@ -153,24 +141,20 @@ const updatePaymentStatus = async (id: string, newStatus: Booking["paymentStatus
             actualQuantity: Number(s.actualQuantity) || 0,
           })),
           total: newTotal,
-          ownersNote
+          ownersNote,
         }),
       })
 
       const updated = await res.json()
+      if (!res.ok) throw new Error(updated.error || "Failed to update services")
+
       toast({
         title: "Success",
         description: `Booking details updated.`,
         duration: 2000,
       })
-      if (!res.ok) throw new Error(updated.error || "Failed to update services")
 
-      const mappedUpdated = mapBooking(updated)
-
-      setBookings((prev) =>
-        prev.map((b) => (b.id === mappedUpdated.id ? mappedUpdated : b))
-      )
-      setQtyLoading(false)
+      await refetch()
       setSelectedBooking(null)
     } catch (err) {
       toast({
@@ -178,8 +162,9 @@ const updatePaymentStatus = async (id: string, newStatus: Booking["paymentStatus
         description: "There was an error updating booking.",
         variant: "destructive",
       })
-      setQtyLoading(false)
       console.error("Failed to update services:", err)
+    } finally {
+      setQtyLoading(false)
     }
   }
 
@@ -194,46 +179,42 @@ const updatePaymentStatus = async (id: string, newStatus: Booking["paymentStatus
   }
 
   return (
-    <div className=" bg-gray-50 h-screen">
+    <div className="bg-gray-50 h-screen">
       <PageHeader headerLabel="Bookings" subHeaderLabel="Manage your bookings" />
 
-      {loading ? (
-      <div className="grid sm:grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 p-4">
-        {Array.from({ length: 6 }).map((_, i) => (
-          <Card
-            key={i}
-            className="py-3 px-5 shadow-md flex flex-col justify-between rounded-xl border border-gray-200"
-          >
-            <div className="flex justify-between items-center mb-3">
-              <Skeleton className="h-5 w-24 rounded-sm" />
-              <Skeleton className="h-5 w-20 rounded-sm" />
-            </div>
-
-            <div className="space-y-2">
-              <Skeleton className="h-4 w-32" />
-              <Skeleton className="h-4 w-24" />
-              <Skeleton className="h-4 w-40" />
-              <Skeleton className="h-4 w-20" />
-            </div>
-
-            <div className="flex flex-col gap-2 mt-4">
-              <Skeleton className="h-8 w-full rounded-md" />
-              <Skeleton className="h-8 w-full rounded-md" />
-              <Skeleton className="h-8 w-full rounded-md" />
-            </div>
-          </Card>
-        ))}
-      </div>
+      {isLoading ? (
+        <div className="grid sm:grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 p-4">
+          {Array.from({ length: 6 }).map((_, i) => (
+            <Card
+              key={i}
+              className="py-3 px-5 shadow-md flex flex-col justify-between rounded-xl border border-gray-200"
+            >
+              <div className="flex justify-between items-center mb-3">
+                <Skeleton className="h-5 w-24 rounded-sm" />
+                <Skeleton className="h-5 w-20 rounded-sm" />
+              </div>
+              <div className="space-y-2">
+                <Skeleton className="h-4 w-32" />
+                <Skeleton className="h-4 w-24" />
+                <Skeleton className="h-4 w-40" />
+                <Skeleton className="h-4 w-20" />
+              </div>
+              <div className="flex flex-col gap-2 mt-4">
+                <Skeleton className="h-8 w-full rounded-md" />
+                <Skeleton className="h-8 w-full rounded-md" />
+                <Skeleton className="h-8 w-full rounded-md" />
+              </div>
+            </Card>
+          ))}
+        </div>
       ) : bookings.length === 0 ? (
-        <>
-          <div className="col-span-full flex items-center justify-center">
-            <div className="rounded-2xl bg-white shadow-lg p-6 sm:p-8 text-center w-full max-w-md">
-              <h2 className="text-xl sm:text-2xl font-semibold text-gray-800">
-                No Bookings Yet
-              </h2>
-            </div>
+        <div className="col-span-full flex items-center justify-center">
+          <div className="rounded-2xl bg-white shadow-lg p-6 sm:p-8 text-center w-full max-w-md">
+            <h2 className="text-xl sm:text-2xl font-semibold text-gray-800">
+              No Bookings Yet
+            </h2>
           </div>
-        </>
+        </div>
       ) : (
         <div className="grid sm:grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 p-4">
           {bookings.map((b) => (
@@ -241,21 +222,17 @@ const updatePaymentStatus = async (id: string, newStatus: Booking["paymentStatus
               key={b.id}
               className="py-3 px-5 shadow-md flex flex-col justify-between rounded-xl border border-gray-200"
             >
-              {/* Header */}
               <div className="flex justify-between items-center">
                 <Badge
                   className={`${statusColors[b.status]} text-white px-2 py-1 w-28 rounded-sm`}
                 >
                   <p className="text-center w-full">{b.status}</p>
                 </Badge>
-                <Badge
-                  className="bg-indigo-400 text-white"
-                >
+                <Badge className="bg-indigo-400 text-white">
                   {b.paymentStatus}
                 </Badge>
               </div>
 
-              {/* Info */}
               <div className="mt-3 space-y-1">
                 <p className="text-sm font-bold text-gray-900">{b.bookingNumber}</p>
                 <p className="text-sm text-gray-600">{b.customer}</p>
@@ -267,21 +244,31 @@ const updatePaymentStatus = async (id: string, newStatus: Booking["paymentStatus
                 </p>
               </div>
 
-              {/* Actions */}
               <div className="flex flex-col gap-2 mt-4">
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>
                     <Button
                       variant="outline"
                       size="sm"
-                      disabled={statusLoad[b.id] || b.status === "COMPLETED" || b.status === "CANCELLED"}
+                      disabled={
+                        statusLoad[b.id] ||
+                        b.status === "COMPLETED" ||
+                        b.status === "CANCELLED"
+                      }
                       className="bg-amber-400 text-white hover:bg-amber-600 hover:text-white"
                     >
                       {statusLoad[b.id] ? "Updating..." : "Change Status"}
                     </Button>
                   </DropdownMenuTrigger>
                   <DropdownMenuContent>
-                    {["PENDING", "ACCEPTED", "PROCESSING", "READY FOR PICKUP", "COMPLETED", "CANCELLED"].map((s) => (
+                    {[
+                      "PENDING",
+                      "ACCEPTED",
+                      "PROCESSING",
+                      "READY FOR PICKUP",
+                      "COMPLETED",
+                      "CANCELLED",
+                    ].map((s) => (
                       <DropdownMenuItem
                         key={s}
                         onClick={() => updateStatus(b.id, s as Booking["status"])}
@@ -347,10 +334,11 @@ const updatePaymentStatus = async (id: string, newStatus: Booking["paymentStatus
               </DialogHeader>
 
               <div className="space-y-6">
-                {/* Customer + Status + Payment */}
                 <div className="grid grid-cols-2 gap-y-2">
                   <p className="font-semibold text-gray-600">Customer:</p>
-                  <p className="text-gray-900">{selectedBooking.customer.toUpperCase()}</p>
+                  <p className="text-gray-900">
+                    {selectedBooking.customer.toUpperCase()}
+                  </p>
 
                   <p className="font-semibold text-gray-600">Status:</p>
                   <Badge
@@ -376,7 +364,6 @@ const updatePaymentStatus = async (id: string, newStatus: Booking["paymentStatus
                   <p className="text-gray-900">{selectedBooking.createdAt}</p>
                 </div>
 
-                {/* Instructions */}
                 <div className="border-t pt-2">
                   <p className="font-semibold text-gray-600 mb-1">Instructions:</p>
                   <p className="text-gray-800 italic">
@@ -384,24 +371,28 @@ const updatePaymentStatus = async (id: string, newStatus: Booking["paymentStatus
                   </p>
                 </div>
 
-                {/* Services */}
                 <div className="border-t pt-2">
                   <p className="font-semibold text-gray-600 mb-2">Services:</p>
                   {selectedBooking.services.length > 0 ? (
                     <div className="rounded-lg border bg-gray-50 p-3 space-y-2">
                       {services.map((s, i) => (
-                        <div key={i} className="flex justify-between items-center text-sm text-gray-800">
+                        <div
+                          key={i}
+                          className="flex justify-between items-center text-sm text-gray-800"
+                        >
                           <span>
                             {s.name} — Booked: {s.quantity}x
                           </span>
-                          
+
                           <div className="flex items-center gap-2">
                             <label className="text-gray-500 text-xs">Actual:</label>
                             <Input
                               type="number"
                               min={0}
                               value={s.actualQuantity ?? ""}
-                              onChange={(e) => handleActualQuantityChange(i, e.target.value)}
+                              onChange={(e) =>
+                                handleActualQuantityChange(i, e.target.value)
+                              }
                               className="w-16 px-2 py-1 border rounded text-sm text-gray-900"
                             />
 
@@ -411,17 +402,20 @@ const updatePaymentStatus = async (id: string, newStatus: Booking["paymentStatus
                       ))}
                     </div>
                   ) : (
-                    <p className="text-sm text-gray-500 italic">No services listed</p>
+                    <p className="text-sm text-gray-500 italic">
+                      No services listed
+                    </p>
                   )}
                 </div>
 
-                {/* Total */}
                 <div className="border-t pt-4">
                   <p className="font-semibold text-lg text-gray-900 flex justify-between">
                     <span>Total:</span>
                     <span className="text-green-600">
-                      ₱{services.reduce(
-                        (sum, s) => sum + (s.price * (s.actualQuantity ?? s.quantity)),
+                      ₱
+                      {services.reduce(
+                        (sum, s) =>
+                          sum + s.price * (s.actualQuantity ?? s.quantity),
                         0
                       )}
                     </span>
@@ -430,7 +424,10 @@ const updatePaymentStatus = async (id: string, newStatus: Booking["paymentStatus
               </div>
 
               <div className="border-t pt-4">
-                <label htmlFor="ownersNote" className="font-semibold text-gray-600 mb-1 block">
+                <label
+                  htmlFor="ownersNote"
+                  className="font-semibold text-gray-600 mb-1 block"
+                >
                   Owner’s Note:
                 </label>
                 <textarea
@@ -444,10 +441,7 @@ const updatePaymentStatus = async (id: string, newStatus: Booking["paymentStatus
               </div>
 
               <div className="pt-6 flex justify-end gap-2 border-t">
-                <Button
-                  variant="outline"
-                  onClick={() => setSelectedBooking(null)}
-                >
+                <Button variant="outline" onClick={() => setSelectedBooking(null)}>
                   Cancel
                 </Button>
                 <Button
@@ -455,7 +449,7 @@ const updatePaymentStatus = async (id: string, newStatus: Booking["paymentStatus
                   onClick={saveServiceQuantities}
                   disabled={qtyLoading}
                 >
-                  {qtyLoading? "Please Wait..." : "Save Changes"}
+                  {qtyLoading ? "Please Wait..." : "Save Changes"}
                 </Button>
               </div>
             </>
@@ -463,5 +457,5 @@ const updatePaymentStatus = async (id: string, newStatus: Booking["paymentStatus
         </DialogContent>
       </Dialog>
     </div>
-  );
+  )
 }
