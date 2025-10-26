@@ -56,23 +56,6 @@ export default function NotificationModal({
     };
   }, [open]);
 
-  const markAsRead = async (id: string) => {
-    setNotifications((prev) =>
-      prev.map((n) => (n.id === id ? { ...n, read: true } : n))
-    );
-
-    try {
-      await fetch("/api/notification", {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ notificationIds: [id] }),
-      });
-      onClearUnread();
-    } catch (err) {
-      console.error("Failed to mark as read:", err);
-    }
-  };
-
   const markAllAsRead = async () => {
     const unreadIds = notifications.filter((n) => !n.read).map((n) => n.id);
     if (unreadIds.length === 0) return;
@@ -162,15 +145,6 @@ export default function NotificationModal({
                   <p className="text-sm text-gray-700">
                     {notification.message}
                   </p>
-                  {!notification.read && (
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      onClick={() => markAsRead(notification.id)}
-                    >
-                      Mark as read
-                    </Button>
-                  )}
                 </div>
                 <span className="text-xs text-gray-400 mt-1 block">
                   {new Date(notification.createdAt).toLocaleString()}
