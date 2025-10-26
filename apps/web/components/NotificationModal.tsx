@@ -42,21 +42,7 @@ export default function NotificationModal({
         const res = await fetch("/api/notification");
         const data: Notification[] = await res.json();
         if (!isMounted) return;
-
         setNotifications(data);
-
-        const unread = data.filter((n) => !n.read);
-        if (unread.length > 0) {
-          await fetch("/api/notification", {
-            method: "PATCH",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ notificationIds: unread.map((n) => n.id) }),
-          });
-          setNotifications((prev) =>
-            prev.map((n) => (unread.some((u) => u.id === n.id) ? { ...n, read: true } : n))
-          );
-          onClearUnread();
-        }
       } catch (err) {
         console.error("Failed to fetch notifications:", err);
       } finally {
@@ -68,7 +54,7 @@ export default function NotificationModal({
     return () => {
       isMounted = false;
     };
-  }, [open, onClearUnread]);
+  }, [open]);
 
   const markAsRead = async (id: string) => {
     setNotifications((prev) =>
@@ -79,8 +65,9 @@ export default function NotificationModal({
       await fetch("/api/notification", {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ids: [id] }),
+        body: JSON.stringify({ notificationIds: [id] }),
       });
+      onClearUnread();
     } catch (err) {
       console.error("Failed to mark as read:", err);
     }
@@ -96,8 +83,9 @@ export default function NotificationModal({
       await fetch("/api/notification", {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ids: unreadIds }),
+        body: JSON.stringify({ notificationIds: unreadIds }),
       });
+      onClearUnread();
     } catch (err) {
       console.error("Failed to mark all as read:", err);
     }
