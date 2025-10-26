@@ -196,6 +196,8 @@ export async function PATCH(req: Request) {
       notifMessage = `Your booking #${updatedBooking.bookingNumber} service quantities were updated.`;
     }
 
+    // TRIGGER NOTIFICATION FOR UPDATING BOOKING
+
     if (notifMessage) {
       const notification = await prisma.notification.create({
         data: {
