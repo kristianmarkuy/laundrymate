@@ -5,6 +5,7 @@ export const dynamic = "force-dynamic";
 
 export async function GET() {
   try {
+    await prisma.$queryRaw`SELECT 1`;
     const userCount = await prisma.user.count();
 
     return NextResponse.json({
