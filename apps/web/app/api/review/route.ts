@@ -1,23 +1,27 @@
-export const dynamic = "force-dynamic"; 
+export const dynamic = "force-dynamic";
+
 import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "../auth/[...nextauth]/route";
 import { prisma } from "@/lib/prisma";
 import { pusherServer } from "@/lib/pusher";
 
-// ----------------- GET REVIEWS -----------------
+// ----------------- GET REVIEWS (by shop) -----------------
 export async function GET(req: Request) {
-  const { searchParams } = new URL(req.url);
-  const shopId = searchParams.get("shopId");
-
-  if (!shopId) {
-    return NextResponse.json({ error: "Missing shopId" }, { status: 400 });
-  }
-
   try {
+    const { searchParams } = new URL(req.url);
+    const shopId = searchParams.get("shopId");
+
+    if (!shopId) {
+      return NextResponse.json({ error: "Missing shopId" }, { status: 400 });
+    }
+
     const reviews = await prisma.review.findMany({
       where: { shopId },
       include: {
+        booking: {
+          select: { id: true, createdAt: true, status: true },
+        },
         customer: {
           select: { id: true, firstName: true, lastName: true, email: true },
         },
@@ -35,75 +39,98 @@ export async function GET(req: Request) {
   }
 }
 
-// ----------------- POST REVIEW (with notification) -----------------
+// ----------------- POST REVIEW (per completed order) -----------------
 export async function POST(req: Request) {
-  const session = await getServerSession(authOptions);
-
-  if (!session?.user?.id) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
-
-  const body = await req.json();
-  const { shopId, rating, comment } = body;
-
-  if (!shopId || !rating) {
-    return NextResponse.json({ error: "Missing required fields" }, { status: 400 });
-  }
-
   try {
-    // Ensure the user has at least one booking in this shop
-    const bookingExists = await prisma.booking.findFirst({
-      where: { shopId, customerId: session.user.id },
-      include: { shop: { select: { ownerId: true, name: true } } },
+    const session = await getServerSession(authOptions);
+    if (!session?.user?.id) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+
+    const { bookingId, rating, comment } = await req.json();
+
+    if (!bookingId || typeof rating !== "number" || rating < 1 || rating > 5) {
+      return NextResponse.json(
+        { error: "Missing or invalid fields" },
+        { status: 400 }
+      );
+    }
+
+    // Check booking ownership and completion
+    const booking = await prisma.booking.findUnique({
+      where: { id: bookingId },
+      include: {
+        shop: { select: { id: true, ownerId: true, name: true } },
+      },
     });
 
-    if (!bookingExists) {
+    if (!booking || booking.customerId !== session.user.id) {
       return NextResponse.json(
-        { error: "You must have a booking in this shop to leave a review" },
+        { error: "You can only review your own completed orders" },
         { status: 403 }
+      );
+    }
+
+    if (booking.status !== "COMPLETED") {
+      return NextResponse.json(
+        { error: "You can only review completed orders" },
+        { status: 403 }
+      );
+    }
+
+    // Prevent duplicate reviews
+    const existingReview = await prisma.review.findUnique({
+      where: { bookingId },
+    });
+
+    if (existingReview) {
+      return NextResponse.json(
+        { error: "You have already reviewed this order" },
+        { status: 409 }
       );
     }
 
     // Create review
     const review = await prisma.review.create({
       data: {
-        shopId,
+        bookingId,
+        shopId: booking.shop.id,
         customerId: session.user.id,
         rating,
-        comment,
+        comment: comment?.trim() || null,
       },
       include: {
         customer: { select: { firstName: true, lastName: true } },
       },
     });
 
-    // Update average rating + review count
-    const agg = await prisma.review.aggregate({
-      where: { shopId },
+    // Recalculate shop average rating & review count
+    const { _avg, _count } = await prisma.review.aggregate({
+      where: { shopId: booking.shop.id },
       _avg: { rating: true },
       _count: { rating: true },
     });
 
     await prisma.laundryShop.update({
-      where: { id: shopId },
+      where: { id: booking.shop.id },
       data: {
-        averageRating: agg._avg.rating ?? 0,
-        reviewCount: agg._count.rating,
+        averageRating: _avg.rating ?? 0,
+        reviewCount: _count.rating,
       },
     });
 
-    // Notify shop owner (real-time)
-    const message = `New review from ${review.customer.firstName} (${rating}★)`;
+    // Notify shop owner
+    const message = `New review from ${review.customer.firstName} (${rating}★) on order #${booking.bookingNumber}`;
     const notification = await prisma.notification.create({
       data: {
-        userId: bookingExists.shop.ownerId,
+        userId: booking.shop.ownerId,
         message,
         type: "review",
       },
     });
 
     await pusherServer.trigger(
-      `user-${bookingExists.shop.ownerId}`,
+      `user-${booking.shop.ownerId}`,
       "new-notification",
       notification
     );

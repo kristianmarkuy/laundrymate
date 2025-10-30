@@ -19,6 +19,7 @@ export async function GET(req: Request, { params }: { params: { id: string } }) 
           include: { service: true },
         },
         customer: true,
+        Review: true,
       },
     });
 

@@ -12,6 +12,7 @@ import {
   Truck,
   Package,
   Clipboard,
+  Star,
 } from "lucide-react";
 import Loader from "@/components/Loader";
 import Link from "next/link";
@@ -24,6 +25,7 @@ import {
   DialogFooter,
 } from "@/components/ui/dialog"
 import { Button } from "@/components/ui/button";
+import { toast } from "@/hooks/use-toast";
 
 const statusColors: Record<string, string> = {
   PENDING: "bg-yellow-600",
@@ -39,7 +41,7 @@ export default function OrderDetails() {
   const router = useRouter();
   const queryClient = useQueryClient();
   const [open, setOpen] = useState(false);
-
+  const [rating, setRating] = useState(0);
 
   const { data: order, isLoading, error } = useQuery({
     queryKey: ["booking", id],
@@ -64,7 +66,6 @@ export default function OrderDetails() {
       router.refresh();
     },
   });
-
 
   return (
     <div className="min-h-screen bg-gray-50">
@@ -208,6 +209,119 @@ export default function OrderDetails() {
                     <div className="text-sm text-gray-500 py-4">
                       {order.ownersNote}
                     </div>
+                  </div>
+                )}
+
+                {/* Leave a Review */}
+                {order.status === "COMPLETED" && !order.Review && (
+                  <div className="mt-8 border-t border-gray-200 pt-6">
+                    <h3 className="text-lg font-semibold text-gray-900 mb-2 flex items-center gap-2">
+                      <Star className="text-yellow-500" size={20} />
+                      Rate Your Experience
+                    </h3>
+                    <p className="text-sm text-gray-500 mb-4">
+                      How was your experience with {order.shop.name}?
+                    </p>
+                    <Button onClick={() => setOpen(true)}>Leave a Review</Button>
+
+                    <Dialog open={open} onOpenChange={setOpen}>
+                      <DialogContent>
+                        <DialogHeader>
+                          <DialogTitle>Leave a Review</DialogTitle>
+                          <DialogDescription>
+                            Your feedback helps others and the shop improve their service.
+                          </DialogDescription>
+                        </DialogHeader>
+
+                        <form
+                          onSubmit={async (e) => {
+                            e.preventDefault();
+                            const form = e.target as HTMLFormElement;
+                            const comment = (form.elements.namedItem("comment") as HTMLTextAreaElement).value;
+
+                            const res = await fetch(`/api/review`, {
+                              method: "POST",
+                              headers: { "Content-Type": "application/json" },
+                              body: JSON.stringify({
+                                bookingId: order.id,
+                                shopId: order.shop.id,
+                                rating,
+                                comment,
+                              }),
+                            });
+
+                            if (res.ok) {
+                              toast({
+                                title: "Thank you!",
+                                description: "Your review has been submitted successfully.",
+                              });
+                              setOpen(false);
+                              queryClient.invalidateQueries({ queryKey: ["booking", id] });
+                            }
+                          }}
+                          className="space-y-5"
+                        >
+                          {/* Star Rating */}
+                          <div>
+                            <label className="block text-sm font-medium mb-2">Rating</label>
+                            <div className="flex gap-1">
+                              {[1, 2, 3, 4, 5].map((n) => (
+                                <button
+                                  key={n}
+                                  type="button"
+                                  onClick={() => setRating(n)}
+                                  className="focus:outline-none"
+                                >
+                                  <Star
+                                    className={`w-6 h-6 transition-colors ${
+                                      n <= rating
+                                        ? "fill-yellow-400 text-yellow-400"
+                                        : "text-gray-300 hover:text-yellow-300"
+                                    }`}
+                                  />
+                                </button>
+                              ))}
+                            </div>
+                          </div>
+
+                          {/* Comment Box */}
+                          <div>
+                            <label className="block text-sm font-medium mb-2">Comment</label>
+                            <textarea
+                              name="comment"
+                              rows={4}
+                              className="border rounded-lg p-3 w-full resize-none focus:ring-2 focus:ring-blue-500 focus:outline-none text-sm"
+                              placeholder="Share your thoughts about the service..."
+                            />
+                          </div>
+
+                          <DialogFooter className="flex justify-end gap-2 pt-2">
+                            <Button variant="outline" onClick={() => setOpen(false)}>
+                              Cancel
+                            </Button>
+                            <Button type="submit" disabled={!rating}>
+                              Submit Review
+                            </Button>
+                          </DialogFooter>
+                        </form>
+                      </DialogContent>
+                    </Dialog>
+                  </div>
+                )}
+
+                {/* If user already left a review */}
+                {order.Review && (
+                  <div className="mt-8 border-t border-gray-200 pt-6">
+                    <h3 className="text-lg font-semibold text-gray-900 mb-3 flex items-center gap-2">
+                      <Star className="text-yellow-500" size={20} />
+                      Your Review
+                    </h3>
+                    <div className="flex items-center gap-1 mb-2">
+                      {[...Array(order.Review?.[0].rating)].map((_, i) => (
+                        <Star key={i} className="w-4 h-4 fill-yellow-400 text-yellow-400" />
+                      ))}
+                    </div>
+                    <p className="text-sm text-gray-700">{order.Review?.[0].comment}</p>
                   </div>
                 )}
 

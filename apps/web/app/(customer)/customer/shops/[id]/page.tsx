@@ -1,13 +1,12 @@
 "use client";
 
-import React, { useState } from "react";
+import React from "react";
 import { useParams, useRouter } from "next/navigation";
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   MapPinIcon,
   ClockIcon,
   ArrowLeftIcon,
-  Star,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import Image from "next/image";
@@ -15,19 +14,11 @@ import { Card, CardContent } from "@/components/ui/card";
 import Loader from "@/components/Loader";
 import LaundryBanner from "@/public/images/jumbo-placeholder.jpg";
 import Link from "next/link";
-import { toast } from "@/hooks/use-toast";
 
 // Fetch shop details
 async function fetchShop(id: string) {
   const res = await fetch(`/api/shop/${id}`);
   if (!res.ok) throw new Error("Failed to fetch shop");
-  return res.json();
-}
-
-// Fetch reviews
-async function fetchReviews(shopId: string) {
-  const res = await fetch(`/api/review?shopId=${shopId}`);
-  if (!res.ok) throw new Error("Failed to fetch reviews");
   return res.json();
 }
 
@@ -60,26 +51,6 @@ export default function ShopPage() {
     queryKey: ["shop", id],
     queryFn: () => fetchShop(id),
     enabled: !!id,
-  });
-
-  const { data: reviews = [] } = useQuery({
-    queryKey: ["reviews", id],
-    queryFn: () => fetchReviews(id),
-    enabled: !!id,
-  });
-
-  const [rating, setRating] = useState(0);
-  const [comment, setComment] = useState("");
-
-  const reviewMutation = useMutation({
-    mutationFn: createReview,
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["reviews", id] });
-      queryClient.invalidateQueries({ queryKey: ["shop", id] });
-      setRating(0);
-      setComment("");
-      toast({ title: "Review submitted", description: "Thank you for your feedback!" });
-    },
   });
 
   return (
@@ -171,104 +142,6 @@ export default function ShopPage() {
                     </CardContent>
                   </Card>
                 ))}
-              </div>
-
-              <div className="mt-10">
-                <h3 className="text-lg font-semibold text-gray-900 mb-4">
-                  Reviews ({reviews.length})
-                </h3>
-
-                {/* Average Rating */}
-                <div className="flex items-center mb-6">
-                  <div className="flex text-yellow-500">
-                    {Array.from({ length: 5 }).map((_, i) => (
-                      <Star
-                        key={i}
-                        className={`w-5 h-5 ${
-                          i < Math.round(shop.averageRating || 0)
-                            ? "fill-yellow-400"
-                            : "fill-gray-200"
-                        }`}
-                      />
-                    ))}
-                  </div>
-                  <span className="ml-2 text-gray-700">
-                    {shop.averageRating?.toFixed(1) || "0.0"} / 5
-                  </span>
-                </div>
-
-                {/* Write Review Form */}
-                <div className="mb-8 p-4 border rounded-lg bg-white">
-                  <h4 className="font-medium mb-2">Write a Review</h4>
-                  <div className="flex gap-2 mb-3">
-                    {Array.from({ length: 5 }).map((_, i) => (
-                      <Star
-                        key={i}
-                        className={`w-6 h-6 cursor-pointer ${
-                          i < rating
-                            ? "fill-yellow-400 text-yellow-500"
-                            : "fill-gray-200 text-gray-400"
-                        }`}
-                        onClick={() => setRating(i + 1)}
-                      />
-                    ))}
-                  </div>
-                  <textarea
-                    className="w-full border rounded p-2 text-sm mb-3"
-                    rows={3}
-                    placeholder="Share your experience..."
-                    value={comment}
-                    onChange={(e) => setComment(e.target.value)}
-                  />
-                  <Button
-                    disabled={reviewMutation.isPending}
-                    onClick={() =>
-                      reviewMutation.mutate({ shopId: id, rating, comment })
-                    }
-                  >
-                    {reviewMutation.isPending ? "Submitting..." : "Submit Review"}
-                  </Button>
-                  {reviewMutation.isError && (
-                    <p className="text-red-500 text-sm mt-2">
-                      {(reviewMutation.error as Error).message}
-                    </p>
-                  )}
-                </div>
-
-                {/* Review List */}
-                <div className="space-y-4">
-                  {reviews.length === 0 && (
-                    <p className="text-sm text-gray-500">
-                      No reviews yet. Be the first to review this shop!
-                    </p>
-                  )}
-                  {reviews.map((rev: any) => (
-                    <div
-                      key={rev.id}
-                      className="p-4 border rounded-lg bg-white shadow-sm"
-                    >
-                      <div className="flex items-center mb-1">
-                        <span className="font-medium text-gray-800">
-                          {rev.customer.firstName}
-                        </span>
-                        <span className="ml-2 text-xs text-gray-500">
-                          {new Date(rev.createdAt).toLocaleDateString()}
-                        </span>
-                      </div>
-                      <div className="flex text-yellow-500 mb-1">
-                        {Array.from({ length: 5 }).map((_, i) => (
-                          <Star
-                            key={i}
-                            className={`w-4 h-4 ${
-                              i < rev.rating ? "fill-yellow-400" : "fill-gray-200"
-                            }`}
-                          />
-                        ))}
-                      </div>
-                      <p className="text-gray-700 text-sm">{rev.comment}</p>
-                    </div>
-                  ))}
-                </div>
               </div>
             </div>
 
