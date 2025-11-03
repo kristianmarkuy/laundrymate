@@ -42,6 +42,7 @@ export default function OrderDetails() {
   const queryClient = useQueryClient();
   const [open, setOpen] = useState(false);
   const [rating, setRating] = useState(0);
+  const [loadingReview, setLoadingReview] = useState(false);
 
   const { data: order, isLoading, error } = useQuery({
     queryKey: ["booking", id],
@@ -213,7 +214,7 @@ export default function OrderDetails() {
                 )}
 
                 {/* Leave a Review */}
-                {order.status === "COMPLETED" && !order.Review && (
+                {order.status === "COMPLETED" && !order.Review?.[0] && (
                   <div className="mt-8 border-t border-gray-200 pt-6">
                     <h3 className="text-lg font-semibold text-gray-900 mb-2 flex items-center gap-2">
                       <Star className="text-yellow-500" size={20} />
@@ -222,19 +223,20 @@ export default function OrderDetails() {
                     <p className="text-sm text-gray-500 mb-4">
                       How was your experience with {order.shop.name}?
                     </p>
-                    <Button onClick={() => setOpen(true)}>Leave a Review</Button>
+                    <Button onClick={() => setOpen(true)} className="bg-purple-600">Leave a Review</Button>
 
                     <Dialog open={open} onOpenChange={setOpen}>
                       <DialogContent>
                         <DialogHeader>
                           <DialogTitle>Leave a Review</DialogTitle>
                           <DialogDescription>
-                            Your feedback helps others and the shop improve their service.
+                            Your feedback helps the shop improve their service.
                           </DialogDescription>
                         </DialogHeader>
 
                         <form
                           onSubmit={async (e) => {
+                            setLoadingReview(true);
                             e.preventDefault();
                             const form = e.target as HTMLFormElement;
                             const comment = (form.elements.namedItem("comment") as HTMLTextAreaElement).value;
@@ -255,8 +257,9 @@ export default function OrderDetails() {
                                 title: "Thank you!",
                                 description: "Your review has been submitted successfully.",
                               });
-                              setOpen(false);
                               queryClient.invalidateQueries({ queryKey: ["booking", id] });
+                              setOpen(false);
+                              setLoadingReview(false);
                             }
                           }}
                           className="space-y-5"
@@ -299,8 +302,8 @@ export default function OrderDetails() {
                             <Button variant="outline" onClick={() => setOpen(false)}>
                               Cancel
                             </Button>
-                            <Button type="submit" disabled={!rating}>
-                              Submit Review
+                            <Button type="submit" disabled={loadingReview} className="bg-blue-600">
+                              {loadingReview ? "Submitting Review..." : "Submit Review"}
                             </Button>
                           </DialogFooter>
                         </form>
@@ -310,18 +313,18 @@ export default function OrderDetails() {
                 )}
 
                 {/* If user already left a review */}
-                {order.Review && (
+                {order.Review?.[0] && (
                   <div className="mt-8 border-t border-gray-200 pt-6">
                     <h3 className="text-lg font-semibold text-gray-900 mb-3 flex items-center gap-2">
-                      <Star className="text-yellow-500" size={20} />
+                      <Star className="text-yellow-500 fill-yellow-500" size={20} />
                       Your Review
                     </h3>
                     <div className="flex items-center gap-1 mb-2">
-                      {[...Array(order.Review?.[0].rating)].map((_, i) => (
+                      {[...Array(order.Review[0].rating || 0)].map((_, i) => (
                         <Star key={i} className="w-4 h-4 fill-yellow-400 text-yellow-400" />
                       ))}
                     </div>
-                    <p className="text-sm text-gray-700">{order.Review?.[0].comment}</p>
+                    <p className="text-sm text-gray-700">{order.Review[0].comment}</p>
                   </div>
                 )}
 
