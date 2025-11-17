@@ -284,7 +284,10 @@ export default function BookingsTable() {
                     <Button
                       variant="outline"
                       size="sm"
-                      disabled={paymentLoad[b.id]}
+                      disabled={paymentLoad[b.id]  ||
+                        b.status === "COMPLETED" ||
+                        b.status === "CANCELLED"
+                      }
                       className="bg-indigo-400 hover:bg-indigo-600 text-white hover:text-white"
                     >
                       {paymentLoad[b.id] ? "Updating..." : "Payment Status"}
@@ -388,6 +391,8 @@ export default function BookingsTable() {
                             <label className="text-gray-500 text-xs">Actual:</label>
                             <Input
                               type="number"
+                              disabled={selectedBooking.status === "COMPLETED" ||
+                                selectedBooking.status === "CANCELLED"}
                               min={0}
                               value={s.actualQuantity ?? ""}
                               onChange={(e) =>
@@ -432,6 +437,8 @@ export default function BookingsTable() {
                 </label>
                 <textarea
                   id="ownersNote"
+                  disabled={selectedBooking.status === "COMPLETED" ||
+                    selectedBooking.status === "CANCELLED"}
                   value={ownersNote}
                   onChange={(e) => setOwnersNote(e.target.value)}
                   placeholder="Add a note for this booking..."
@@ -442,12 +449,13 @@ export default function BookingsTable() {
 
               <div className="pt-6 flex justify-end gap-2 border-t">
                 <Button variant="outline" onClick={() => setSelectedBooking(null)}>
-                  Cancel
+                  Close
                 </Button>
                 <Button
                   className="bg-purple-600 hover:bg-purple-800 hover:text-white text-white"
                   onClick={saveServiceQuantities}
-                  disabled={qtyLoading}
+                  disabled={qtyLoading || selectedBooking.status === "COMPLETED" ||
+                    selectedBooking.status === "CANCELLED"}
                 >
                   {qtyLoading ? "Please Wait..." : "Save Changes"}
                 </Button>
