@@ -17,7 +17,6 @@ export async function PATCH(
 
     const bookingId = params.id;
 
-    // Fetch booking and validate ownership
     const booking = await prisma.booking.findUnique({
       where: { id: bookingId },
       include: {
@@ -34,7 +33,6 @@ export async function PATCH(
       return NextResponse.json({ error: "Not allowed" }, { status: 403 });
     }
 
-    // Check if booking is cancellable
     if (["COMPLETED", "CANCELLED"].includes(booking.status)) {
       return NextResponse.json(
         { error: "Booking cannot be cancelled" },
@@ -42,33 +40,64 @@ export async function PATCH(
       );
     }
 
-    // Update status
-    const updated = await prisma.booking.update({
-      where: { id: bookingId },
-      data: { status: "CANCELLED" },
-      include: {
-        shop: { include: { owner: true } },
-      },
+    let updatedBooking: any = null;
+    let createdNotification: any = null;
+
+    // -----------------------------
+    //   PRISMA TRANSACTION
+    // -----------------------------
+    await prisma.$transaction(async (tx) => {
+      // Reset quantities
+      await tx.bookingService.updateMany({
+        where: { bookingId },
+        data: { actualQuantity: 0 },
+      });
+
+      // Update booking cancellation
+      updatedBooking = await tx.booking.update({
+        where: { id: bookingId },
+        data: {
+          status: "CANCELLED",
+          total: 0,
+          paymentStatus: "UNPAID",
+          paymentDate: null,
+        },
+        include: {
+          shop: { include: { owner: true } },
+        },
+      });
+
+      // Create notification for owner
+      createdNotification = await tx.notification.create({
+        data: {
+          userId: updatedBooking.shop.ownerId,
+          bookingId: updatedBooking.id,
+          message: `Customer ${booking.customer.firstName} cancelled booking #${booking.bookingNumber}`,
+          type: "order_cancelled",
+        },
+      });
     });
 
-    // Create notification for shop owner
-    const notification = await prisma.notification.create({
-      data: {
-        userId: updated.shop.ownerId,
-        bookingId: updated.id,
-        message: `Customer ${booking.customer.firstName} cancelled booking #${booking.bookingNumber}`,
-        type: "order_cancelled",
-      },
-    });
+    // Delay so customer UI finishes first
+    await new Promise((res) => setTimeout(res, 400));
 
-    // Trigger Pusher event to notify owner in real-time
+    // Ensure transaction produced the updated booking and notification
+    if (!updatedBooking || !createdNotification) {
+      console.error("Cancel booking error: missing updatedBooking or createdNotification");
+      return NextResponse.json(
+        { error: "Failed to cancel booking" },
+        { status: 500 }
+      );
+    }
+
+    // Pusher event AFTER transaction
     await pusherServer.trigger(
-      `user-${updated.shop.ownerId}`,
+      `user-${updatedBooking.shop.ownerId}`,
       "new-notification",
-      notification
+      createdNotification
     );
 
-    return NextResponse.json(updated);
+    return NextResponse.json(updatedBooking);
   } catch (error) {
     console.error("Cancel booking error:", error);
     return NextResponse.json(

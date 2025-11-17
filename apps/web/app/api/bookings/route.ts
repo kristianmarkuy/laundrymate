@@ -144,74 +144,131 @@ export async function PATCH(req: Request) {
         Booking: { some: { id: bookingId } },
       },
     });
+
     if (!shop) {
       return NextResponse.json({ error: "Not allowed" }, { status: 403 });
     }
 
-    const updateData: any = {};
+    let updatedBooking: any;
     let notifMessage = "";
+    let createdNotification: any;
 
-    if (status) {
-      updateData.status = status;
-    }
+    // --------------------------------------------
+    //           PRISMA TRANSACTION START
+    // --------------------------------------------
+    await prisma.$transaction(async (tx) => {
+      const updateData: any = {};
 
-    if (paymentStatus) {
-      updateData.paymentStatus = paymentStatus;
-      updateData.paymentDate = paymentStatus === "PAID" ? new Date() : null;
-    }
+      // ---------------------------
+      // STATUS-BASED LOGIC
+      // ---------------------------
+      if (status) {
+        updateData.status = status;
 
-    if (typeof total === "number") {
-      updateData.total = total;
-    }
+        if (status === "COMPLETED") {
+          updateData.paymentStatus = "PAID";
+          updateData.paymentDate = new Date();
+        }
 
-    if (typeof ownersNote === "string") {
-      updateData.ownersNote = ownersNote;
-    }
+        if (status === "CANCELLED") {
+          updateData.paymentStatus = "UNPAID";
+          updateData.paymentDate = null;
+          updateData.total = 0;
 
-    if (Array.isArray(services) && services.length > 0) {
-      for (const s of services) {
-        await prisma.bookingService.updateMany({
-          where: { bookingId, serviceId: s.serviceId },
-          data: { actualQuantity: s.actualQuantity },
-        });
+          // Reset actual qty
+          await tx.bookingService.updateMany({
+            where: { bookingId },
+            data: { actualQuantity: 0 },
+          });
+        }
       }
-    }
 
-    const updatedBooking = await prisma.booking.update({
-      where: { id: bookingId },
-      data: updateData,
-      include: {
-        bookingServices: { include: { service: true } },
-        customer: true,
-      },
-    });
+      // ---------------------------
+      // DIRECT PAYMENT UPDATE
+      // (only when not overridden by status)
+      // ---------------------------
+      if (paymentStatus && !status) {
+        updateData.paymentStatus = paymentStatus;
+        updateData.paymentDate = paymentStatus === "PAID" ? new Date() : null;
+      }
 
-    if (status) {
-      notifMessage = `Your booking #${updatedBooking.bookingNumber} status updated to ${status}`;
-    } else if (paymentStatus) {
-      notifMessage = `Your booking #${updatedBooking.bookingNumber} payment status updated to ${paymentStatus}`;
-    } else if (typeof ownersNote === "string") {
-      notifMessage = `Your booking #${updatedBooking.bookingNumber} has a new note: "${ownersNote}"`; ;
-    } else if (Array.isArray(services) && services.length > 0) {
-      notifMessage = `Your booking #${updatedBooking.bookingNumber} service quantities were updated.`;
-    }
+      // ---------------------------
+      // TOTAL
+      // ---------------------------
+      if (typeof total === "number" && status !== "CANCELLED") {
+        updateData.total = total;
+      }
 
-    // TRIGGER NOTIFICATION FOR UPDATING BOOKING
+      // ---------------------------
+      // OWNER NOTE
+      // ---------------------------
+      if (typeof ownersNote === "string") {
+        updateData.ownersNote = ownersNote;
+      }
 
-    if (notifMessage) {
-      const notification = await prisma.notification.create({
-        data: {
-          userId: updatedBooking.customerId,
-          bookingId: updatedBooking.id,
-          message: notifMessage,
-          type: status ? "status_update" : "quantity_update",
+      // ---------------------------
+      // SERVICE QTY UPDATE
+      // (skip when cancelled)
+      // ---------------------------
+      if (Array.isArray(services) && services.length > 0 && status !== "CANCELLED") {
+        for (const s of services) {
+          await tx.bookingService.updateMany({
+            where: { bookingId, serviceId: s.serviceId },
+            data: { actualQuantity: s.actualQuantity },
+          });
+        }
+      }
+
+      // ---------------------------
+      // UPDATE BOOKING
+      // ---------------------------
+      updatedBooking = await tx.booking.update({
+        where: { id: bookingId },
+        data: updateData,
+        include: {
+          bookingServices: { include: { service: true } },
+          customer: true,
         },
       });
 
+      // ---------------------------
+      // CREATE NOTIFICATION
+      // ---------------------------
+      if (status) {
+        notifMessage = `Your booking #${updatedBooking.bookingNumber} is now ${status}`;
+
+        if (status === "CANCELLED") {
+          notifMessage += " and all charges have been reset.";
+        }
+      } else if (paymentStatus) {
+        notifMessage = `Payment status updated to ${paymentStatus}`;
+      } else if (typeof ownersNote === "string") {
+        notifMessage = `A new note was added to your booking #${updatedBooking.bookingNumber}.`;
+      } else if (services?.length > 0) {
+        notifMessage = `Your booking service quantities were updated.`;
+      }
+
+      if (notifMessage) {
+        createdNotification = await tx.notification.create({
+          data: {
+            userId: updatedBooking.customerId,
+            bookingId: updatedBooking.id,
+            message: notifMessage,
+            type: status ? "status_update" : "quantity_update",
+          },
+        });
+      }
+    });
+    // --------------------------------------------
+    //           END TRANSACTION
+    // --------------------------------------------
+
+    // PUSHER AFTER TRANSACTION (never inside)
+    if (createdNotification && updatedBooking) {
       await pusherServer.trigger(
         `user-${updatedBooking.customerId}`,
         "new-notification",
-        notification
+        createdNotification
       );
     }
 
