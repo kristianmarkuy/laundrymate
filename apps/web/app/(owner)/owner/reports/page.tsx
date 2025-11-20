@@ -89,7 +89,7 @@ useEffect(() => {
 }, []);
 
   const totalOrders = orders?.length;
-  const totalRevenue = orders?.reduce((sum, o) => sum + o.amount, 0);
+  const totalRevenue = orders?.filter((o) => o.status === "completed").reduce((sum, o) => sum + o.amount, 0);
   const completedOrders = orders?.filter((o) => o.status === "completed").length;
   const activeOrders = orders?.filter(
     (o) => o.status === "pending" || o.status === "processing" || o.status === "accepted" || o.status === "ready for pickup"
@@ -155,7 +155,7 @@ useEffect(() => {
 
     // --- Summary section ---
     const totalOrdersFiltered = filteredData ? filteredData.length : 0;
-    const totalRevenueFiltered = filteredData?.reduce((sum, o) => sum + o.amount, 0) || 0;
+    const totalRevenueFiltered = filteredData?.filter((o) => o.status === "completed")?.reduce((sum, o) => sum + o.amount, 0) || 0;
     const completedOrdersFiltered = filteredData?.filter((o) => o.status === "completed").length || 0;
     const activeOrdersFiltered = filteredData?.filter(
       (o) => ["pending", "processing", "accepted", "ready"].includes(o.status)

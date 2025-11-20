@@ -66,7 +66,7 @@ export async function GET() {
         where: { shopId, createdAt: { gte: lastMonthStart, lt: thisMonthStart } },
       }),
 
-      prisma.booking.aggregate({ _sum: { total: true }, where: { shopId } }),
+      prisma.booking.aggregate({ _sum: { total: true }, where: { shopId, status: "COMPLETED" } }),
       prisma.booking.aggregate({
         _sum: { total: true },
         where: { shopId, createdAt: { gte: thisMonthStart } },
