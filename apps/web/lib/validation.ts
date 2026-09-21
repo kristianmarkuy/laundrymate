@@ -27,7 +27,28 @@ export const loginSchema = z.object({
     .email("Invalid email address"),
   password: z
     .string()
-    .min(6, "Password must be at least 8 characters"),
+    .min(6, "Password must be at least 6 characters"),
 });
 
 export type LoginSchema = z.infer<typeof loginSchema>;
+
+export const profileSchema = z.object({
+  firstName: z.string().min(1, "First name is required"),
+  lastName: z.string().min(1, "Last name is required"),
+  mobileNumber: z
+    .string()
+    .refine((val) => !val || val.length >= 11, "Invalid mobile number"),
+  address: z.string().min(1, "Address is required"),
+});
+
+export type ProfileFormData = z.infer<typeof profileSchema>;
+
+export const serviceSchema = z.object({
+  name: z.string().min(1, "Service name is required"),
+  category: z.enum(["Clothing", "Beddings", "Textiles"]),
+  price: z.number().positive("Price must be greater than 0"),
+  unit: z.string().min(1, "Unit is required (e.g. kg, piece)"),
+  description: z.string().optional(),
+});
+
+export type ServiceFormData = z.infer<typeof serviceSchema>;

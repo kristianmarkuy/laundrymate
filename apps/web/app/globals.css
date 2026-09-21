@@ -43,6 +43,9 @@
     --chart-4: 43 74% 66%;
     --chart-5: 27 87% 67%;
     --radius: 0.5rem;
+    --brand-blue: 221 83% 53%;
+    --brand-purple: 271 81% 56%;
+    --brand-pink: 346 99% 57%;
   }
   .dark {
     --background: 0 0% 3.9%;
@@ -78,6 +81,15 @@
   }
   body {
     @apply bg-background text-foreground;
+  }
+}
+
+@layer utilities {
+  .bg-brand-gradient {
+    @apply bg-gradient-to-r from-blue-600 to-purple-600;
+  }
+  .hover-brand-gradient {
+    @apply hover:from-blue-700 hover:to-purple-700;
   }
 }
 
