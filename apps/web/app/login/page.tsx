@@ -5,6 +5,7 @@ import { loginSchema } from "@/lib/validation";
 import { Eye, EyeOff, Mail, Lock } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import Image from "next/image";
 import HeroImage from "@/public/images/hero.png";
 import Link from "next/link";
@@ -24,8 +25,8 @@ export default function LoginPage() {
 
   useEffect(() => {
     if (session?.user) {
-      if (session.user.role === 'owner') router.replace('/owner/dashboard');
-      else router.replace('/customer/shops');
+      if (session.user.role === "owner") router.replace("/owner/dashboard");
+      else router.replace("/customer/shops");
     }
   }, [session, router]);
 
@@ -59,16 +60,12 @@ export default function LoginPage() {
       }
       setLoading(false);
     } else {
-      // grab latest session
       await fetch("/api/auth/session?update");
-      const updatedSession = await fetch("/api/auth/session").then(r => r.json());
-
       await queryClient.invalidateQueries({ queryKey: ["userInfo"] });
 
-      // Optionally: refetch immediately
-      const updatedUser: any = await queryClient.fetchQuery({
+      const updatedUser: { role?: string } = await queryClient.fetchQuery({
         queryKey: ["userInfo"],
-        queryFn: () => fetch("/api/fetchUserInfo").then(r => r.json()),
+        queryFn: () => fetch("/api/fetchUserInfo").then((r) => r.json()),
       });
       setLoading(false);
       const role = updatedUser?.role;
@@ -84,35 +81,32 @@ export default function LoginPage() {
 
   return (
     <div className="min-h-screen bg-gray-100 flex">
-      {/* Left image */}
       <div className="hidden lg:flex lg:w-1/2 items-center justify-center p-5">
         <div className="relative w-full max-w-2xl">
-          <Image src={HeroImage} alt="hero-image" priority/>
+          <Image src={HeroImage} alt="Laundry Mate app illustration" priority />
         </div>
       </div>
 
-      {/* Right form */}
       <div className="w-full lg:w-1/2 flex items-center justify-center p-6 lg:p-12">
-        <div className="w-full max-w-md p-12 bg-white rounded-lg shadow-lg space-y-6">
-          {/* Heading */}
+        <div className="w-full max-w-md p-6 sm:p-12 bg-white rounded-lg shadow-lg space-y-6">
           <div className="mb-8">
-            <h1 className="text-lg font-semibold text-gray-800">
-              Welcome to
-            </h1>
+            <h1 className="text-lg font-semibold text-gray-800">Welcome to</h1>
             <h2 className="text-2xl lg:text-3xl font-bold bg-gradient-to-r from-blue-600 to-purple-600 bg-clip-text text-transparent">
               Laundry Mate
             </h2>
           </div>
 
-          {/* Form */}
-          <form className="space-y-6" onSubmit={handleSubmit}>
+          <form className="space-y-6" onSubmit={handleSubmit} noValidate>
             <div>
-              <div className="relative">
+              <Label htmlFor="email">Email</Label>
+              <div className="relative mt-2">
                 <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                  <Mail className="h-5 w-5 text-gray-400" />
+                  <Mail className="h-5 w-5 text-gray-400" aria-hidden="true" />
                 </div>
                 <Input
+                  id="email"
                   type="email"
+                  autoComplete="email"
                   placeholder="example@gmail.com"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
@@ -120,17 +114,20 @@ export default function LoginPage() {
                 />
               </div>
               {errors.email && (
-                <p className="text-red-500 text-sm mt-1">{errors.email}</p>
+                <p className="text-red-500 text-sm mt-1" role="alert">{errors.email}</p>
               )}
             </div>
 
             <div>
-              <div className="relative">
+              <Label htmlFor="password">Password</Label>
+              <div className="relative mt-2">
                 <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                  <Lock className="h-5 w-5 text-gray-400" />
+                  <Lock className="h-5 w-5 text-gray-400" aria-hidden="true" />
                 </div>
                 <Input
+                  id="password"
                   type={showPassword ? "text" : "password"}
+                  autoComplete="current-password"
                   placeholder="••••••••••"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
@@ -139,31 +136,33 @@ export default function LoginPage() {
                 <button
                   type="button"
                   onClick={() => setShowPassword(!showPassword)}
+                  aria-label={showPassword ? "Hide password" : "Show password"}
                   className="absolute inset-y-0 right-0 pr-3 flex items-center"
                 >
                   {showPassword ? (
-                    <EyeOff className="h-5 w-5 text-gray-400 hover:text-gray-600" />
+                    <EyeOff className="h-5 w-5 text-gray-400 hover:text-gray-600" aria-hidden="true" />
                   ) : (
-                    <Eye className="h-5 w-5 text-gray-400 hover:text-gray-600" />
+                    <Eye className="h-5 w-5 text-gray-400 hover:text-gray-600" aria-hidden="true" />
                   )}
                 </button>
               </div>
               {errors.password && (
-                <p className="text-red-500 text-sm mt-1">{errors.password}</p>
+                <p className="text-red-500 text-sm mt-1" role="alert">{errors.password}</p>
               )}
             </div>
 
             <Button
               type="submit"
               disabled={loading}
-              className="w-full h-12 bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 text-white font-semibold rounded-lg"
+              variant="brand"
+              className="w-full h-12 font-semibold rounded-lg"
             >
               {loading ? "Logging in..." : "Login"}
             </Button>
           </form>
 
           <div className="text-center">
-            <span className="text-gray-600">Don't have an account? </span>
+            <span className="text-gray-600">Don&apos;t have an account? </span>
             <Link href="/signup" className="text-purple-600 hover:text-purple-700 font-medium">
               Sign Up
             </Link>
