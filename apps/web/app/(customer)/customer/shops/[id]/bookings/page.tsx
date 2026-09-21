@@ -203,22 +203,26 @@ export default function BookingPage() {
 
                           <div className="flex items-center gap-2">
                             <Button
+                              type="button"
                               variant="outline"
                               size="sm"
+                              aria-label={`Decrease ${service.name} quantity`}
                               onClick={() => removeService(service.id)}
                               disabled={quantity === 0}
                               className="w-8 h-8 p-0"
                             >
-                              <Minus className="w-3 h-3" />
+                              <Minus className="w-3 h-3" aria-hidden="true" />
                             </Button>
-                            <span className="w-8 text-center font-medium">{quantity}</span>
+                            <span className="w-8 text-center font-medium" aria-live="polite">{quantity}</span>
                             <Button
+                              type="button"
                               variant="outline"
                               size="sm"
+                              aria-label={`Increase ${service.name} quantity`}
                               onClick={() => addService(service)}
                               className="w-8 h-8 p-0"
                             >
-                              <Plus className="w-3 h-3" />
+                              <Plus className="w-3 h-3" aria-hidden="true" />
                             </Button>
                           </div>
                         </div>
@@ -302,7 +306,8 @@ export default function BookingPage() {
                     </div>
 
                     <Button
-                      className="w-full mt-6 bg-purple-600 hover:bg-purple-700"
+                      variant="brandPurple"
+                      className="w-full mt-6"
                       size="lg"
                       disabled={!shop || selectedServices.length === 0 || isPending}
                       onClick={handleConfirm}

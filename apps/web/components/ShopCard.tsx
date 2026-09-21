@@ -25,17 +25,13 @@ const ShopCard: React.FC<ShopCardProps> = ({ shop }) => {
   if (!shop.name) return null
   return (
     <Card className="overflow-hidden hover:shadow-lg transition-shadow duration-300">
-      <div className="relative">
+      <div className="relative h-48">
         <Image 
           src={shop.url ? shop.url : placeholderImage} 
           alt={shop.name}
-          className={`w-full h-48 ${shop.url ? `object-contain` : `object-cover`} bg-gray-100`}
-          width={100}
-          height={100}
-          
-        />
-
-        <Image src={""} alt={""}        
+          className={`${shop.url ? `object-contain` : `object-cover`} bg-gray-100`}
+          fill
+          sizes="(max-width: 640px) 100vw, 50vw"
         />
       </div>
       <CardContent className="p-4">
@@ -69,24 +65,13 @@ const ShopCard: React.FC<ShopCardProps> = ({ shop }) => {
           ))}
         </div>
         
-        <div className="flex items-center justify-between">
-          <Link href={`/customer/shops/${shop.id}`} passHref>
-            <Button 
-              variant="outline" 
-              size="sm"
-              className="text-gray-600 border-gray-300 hover:bg-gray-50"
-            >
-              View Services
-            </Button>
-          </Link>
-          <Link href={`/customer/shops/${shop.id}/bookings`} passHref>
-            <Button 
-              size="sm"
-              className="bg-purple-600 hover:bg-purple-700 text-white"
-              >
-              Book Now
-            </Button>
-            </Link>
+        <div className="flex items-center justify-between gap-2">
+          <Button asChild variant="outline" size="sm" className="text-gray-600 border-gray-300 hover:bg-gray-50">
+            <Link href={`/customer/shops/${shop.id}`}>View Services</Link>
+          </Button>
+          <Button asChild variant="brandPurple" size="sm">
+            <Link href={`/customer/shops/${shop.id}/bookings`}>Book Now</Link>
+          </Button>
         </div>
       </CardContent>
     </Card>

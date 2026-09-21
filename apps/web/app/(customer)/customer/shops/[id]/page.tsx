@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import { useParams, useRouter } from "next/navigation";
+import { useParams } from "next/navigation";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   MapPinIcon,
@@ -44,7 +44,6 @@ async function createReview(data: {
 
 export default function ShopPage() {
   const { id } = useParams<{ id: string }>();
-  const router = useRouter();
   const queryClient = useQueryClient();
 
   const { data: shop, isLoading, isError } = useQuery({
@@ -70,13 +69,13 @@ export default function ShopPage() {
             <div className="flex-1 p-4 lg:p-8">
               {/* Header */}
               <div className="mb-8">
-                <button
-                  onClick={() => router.push(`/customer/shops`)}
+                <Link
+                  href="/customer/shops"
                   className="flex items-center gap-2 text-gray-600 hover:text-gray-900 mb-6 transition-colors"
                 >
-                  <ArrowLeftIcon className="w-4 h-4" />
+                  <ArrowLeftIcon className="w-4 h-4" aria-hidden="true" />
                   <span className="text-sm">Back to shops</span>
-                </button>
+                </Link>
 
                 {/* Hero Section */}
                 <div className="relative mb-8">
@@ -159,7 +158,7 @@ export default function ShopPage() {
                   passHref
                   className="flex-1"
                 >
-                  <Button className="w-full bg-purple-600 hover:bg-purple-700 text-white py-3 text-base font-medium transition-colors duration-200">
+                  <Button asChild variant="brandPurple" className="w-full py-3 text-base font-medium">
                     Start Booking
                   </Button>
                 </Link>

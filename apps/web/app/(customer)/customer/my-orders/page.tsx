@@ -3,7 +3,6 @@
 import { useState, useEffect } from "react";
 import { Calendar, Package } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
 import {
   Card,
   CardContent,
@@ -18,6 +17,7 @@ import {
 } from "@/components/ui/tabs";
 import Loader from "@/components/Loader";
 import Link from "next/link";
+import BookingStatusBadge from "@/components/BookingStatusBadge";
 import PageHeader from "@/components/PageHeader";
 
 type BookingService = {
@@ -35,15 +35,6 @@ type Booking = {
   bookingServices: BookingService[];
   total: number;
   bookingNumber: string
-};
-
-const statusColors: Record<string, string> = {
-  PENDING: "bg-yellow-100 text-yellow-700",
-  ACCEPTED: "bg-blue-100 text-blue-700",
-  PROCESSING: "bg-purple-100 text-purple-700",
-  "READY FOR PICKUP": "bg-orange-100 text-orange-700",
-  COMPLETED: "bg-green-100 text-green-700",
-  CANCELLED: "bg-red-100 text-red-700",
 };
 
 export default function OrdersPage() {
@@ -104,14 +95,14 @@ export default function OrdersPage() {
             onValueChange={setActiveTab}
             className="mb-6"
           >
-            <TabsList className="grid w-full md:w-auto grid-cols-3 xs:grid-cols-none">
-              <TabsTrigger value="active" className="px-6">
+            <TabsList className="grid w-full md:w-auto grid-cols-3">
+              <TabsTrigger value="active" className="px-2 sm:px-6">
                 Active
               </TabsTrigger>
-              <TabsTrigger value="completed" className="px-6">
+              <TabsTrigger value="completed" className="px-2 sm:px-6">
                 Completed
               </TabsTrigger>
-              <TabsTrigger value="all" className="px-6">
+              <TabsTrigger value="all" className="px-2 sm:px-6">
                 All Orders
               </TabsTrigger>
             </TabsList>
@@ -133,14 +124,7 @@ export default function OrdersPage() {
                                 {order.bookingNumber.toUpperCase()}
                               </span>
                             </div>
-                            <Badge
-                              className={`${
-                                statusColors[order.status] ||
-                                "bg-gray-100 text-gray-600"
-                              } font-medium text-xs px-2 py-1`}
-                            >
-                              {order.status}
-                            </Badge>
+                            <BookingStatusBadge status={order.status} />
                           </div>
                         </div>
                         <p className="text-gray-600 text-sm mt-2">
@@ -185,21 +169,23 @@ export default function OrdersPage() {
 
 
                         {/* Total */}
-                        <div className="pt-3 border-t border-gray-100">
+                        <div className="pt-3 border-t border-gray-100 space-y-3">
                           <div className="flex justify-between items-center">
-                            <Link href={`/customer/my-orders/${order.id}`} passHref>
-                                <Button 
-                                    variant="outline" 
-                                    size="sm"
-                                    className="w-full h-12 bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 text-white font-semibold rounded-lg hover:text-white"
-                                    >
-                                    View Details
-                                </Button>
-                            </Link>
+                            <span className="text-sm text-gray-600">Total</span>
                             <span className="font-bold text-lg text-gray-900">
                               ₱{order.total}
                             </span>
                           </div>
+                          <Button
+                            asChild
+                            variant="brand"
+                            size="sm"
+                            className="w-full h-12 font-semibold rounded-lg hover:text-white"
+                          >
+                            <Link href={`/customer/my-orders/${order.id}`}>
+                              View Details
+                            </Link>
+                          </Button>
                         </div>
                       </CardContent>
 

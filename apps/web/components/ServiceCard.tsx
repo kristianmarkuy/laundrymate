@@ -60,17 +60,15 @@ const ServiceCard: React.FC<ServiceCardProps> = ({
 
       {/* Buttons */}
       <div className="flex gap-3">
-        <Link href={`/customer/shops/${id}`} passHref className="flex-1">
-          <Button className="w-full py-1 px-3 text-gray-700 rounded-lg font-medium hover:bg-gray-50 transition-colors duration-200 text-sm" variant="outline">
-            View Shop
-          </Button>
-        </Link>
-        <Link href={`/customer/shops/${id}/bookings`} passHref className="flex-1">
-          <Button className="w-full py-1 px-3 bg-purple-600 hover:bg-purple-700 text-white rounded-lg transition-all duration-200 flex items-center justify-center text-sm">
+        <Button asChild variant="outline" className="flex-1 py-1 px-3 text-gray-700 rounded-lg font-medium hover:bg-gray-50 transition-colors duration-200 text-sm">
+          <Link href={`/customer/shops/${id}`}>View Shop</Link>
+        </Button>
+        <Button asChild variant="brandPurple" className="flex-1 py-1 px-3 rounded-lg text-sm">
+          <Link href={`/customer/shops/${id}/bookings`}>
             Book Now
             <ArrowRight className="w-4 h-4 ml-1" />
-          </Button>
-        </Link>
+          </Link>
+        </Button>
       </div>
     </div>
   );

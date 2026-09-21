@@ -1,14 +1,23 @@
 "use client";
 
 import { useState } from "react";
+import dynamic from "next/dynamic";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import ShopCard from "@/components/ShopCard";
 import { useSession } from "next-auth/react";
-import ShopMap from "@/components/ShopMap";
 import { useQuery } from "@tanstack/react-query";
 import Loader from "@/components/Loader";
 import { Map, List } from "lucide-react";
+
+const ShopMap = dynamic(() => import("@/components/ShopMap"), {
+  ssr: false,
+  loading: () => (
+    <div className="flex h-full items-center justify-center">
+      <Loader />
+    </div>
+  ),
+});
 
 type Service = {
   id: string;
@@ -91,14 +100,18 @@ export default function Shops() {
 
   return (
     <div className="flex flex-col h-screen bg-gray-50">
-      <header className="p-4 bg-white sticky top-0 z-10">
+      <header className="p-4 pr-16 md:pr-4 bg-white sticky top-0 z-10">
         <h2 className="text-xl font-bold text-gray-900">
           Hi, {session?.user?.firstName}
         </h2>
         <p className="text-gray-600 text-sm">Find your nearby laundry shops</p>
 
         <div className="mt-3">
+          <label htmlFor="barangay-filter" className="sr-only">
+            Filter by barangay
+          </label>
           <select
+            id="barangay-filter"
             value={selectedBrgy?.id ?? ""}
             onChange={(e) => handleBrgyChange(e.target.value)}
             className="w-full rounded-lg border border-gray-300 bg-white py-2 px-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
@@ -173,26 +186,32 @@ export default function Shops() {
       </main>
 
       {/* Bottom Navigation */}
-      <nav className="flex items-center justify-around p-3 bg-white border-t shadow-md relative bottom-0">
+      <nav className="flex items-center justify-around p-3 bg-white border-t shadow-md relative bottom-0" aria-label="View toggle">
         <Button
+          type="button"
           variant="ghost"
+          aria-label="Map view"
+          aria-pressed={activeView === "map"}
           className={`flex flex-col items-center ${
             activeView === "map" ? "text-purple-600" : "text-gray-500"
           }`}
           onClick={() => setActiveView("map")}
         >
-          <Map size={40} />
-          {/* <span className="text-sm">Map</span> */}
+          <Map size={40} aria-hidden="true" />
+          <span className="text-sm">Map</span>
         </Button>
         <Button
+          type="button"
           variant="ghost"
+          aria-label="List view"
+          aria-pressed={activeView === "list"}
           className={`flex flex-col items-center ${
             activeView === "list" ? "text-purple-600" : "text-gray-500"
           }`}
           onClick={() => setActiveView("list")}
         >
-          <List size={40} />
-          {/* <span className="text-sm">List</span> */}
+          <List size={40} aria-hidden="true" />
+          <span className="text-sm">List</span>
         </Button>
       </nav>
     </div>

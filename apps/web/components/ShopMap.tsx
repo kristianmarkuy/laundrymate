@@ -126,7 +126,7 @@ function Recenter({ center }: { center: [number, number] | null }) {
             <div>
               <Image
                 src={shop.url ? shop.url : PlaceHolderImg}
-                alt="laundry-mate"
+                alt={shop.name || "Laundry shop"}
                 className={`relative rounded-lg mb-4 mt-4 mx-aut ${shop.url ? `object-contain` : `object-cover`} w-full h-48`}
                 width={100}
                 height={100}

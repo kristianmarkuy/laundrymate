@@ -26,15 +26,7 @@ import {
 } from "@/components/ui/dialog"
 import { Button } from "@/components/ui/button";
 import { toast } from "@/hooks/use-toast";
-
-const statusColors: Record<string, string> = {
-  PENDING: "bg-yellow-600",
-  ACCEPTED: "bg-blue-600",
-  PROCESSING: "bg-purple-600",
-  "READY FOR PICKUP": "bg-orange-600",
-  COMPLETED: "bg-green-600",
-  CANCELLED: "bg-red-600",
-};
+import { statusColors, type BookingStatus } from "@/lib/utils";
 
 export default function OrderDetails() {
   const { id } = useParams<{ id: string }>();
@@ -96,7 +88,7 @@ export default function OrderDetails() {
                     </p>
                     <span
                       className={`px-3 py-1 text-sm font-medium rounded-full text-white ${
-                        statusColors[order.status] || "bg-gray-600"
+                        statusColors[order.status as BookingStatus] || "bg-gray-600"
                       }`}
                     >
                       {order.status}
@@ -266,14 +258,17 @@ export default function OrderDetails() {
                         >
                           {/* Star Rating */}
                           <div>
-                            <label className="block text-sm font-medium mb-2">Rating</label>
-                            <div className="flex gap-1">
+                            <label htmlFor="review-rating" className="block text-sm font-medium mb-2">Rating</label>
+                            <div id="review-rating" className="flex gap-1" role="radiogroup" aria-label="Star rating">
                               {[1, 2, 3, 4, 5].map((n) => (
                                 <button
                                   key={n}
                                   type="button"
+                                  role="radio"
+                                  aria-checked={rating === n}
+                                  aria-label={`Rate ${n} star${n > 1 ? "s" : ""}`}
                                   onClick={() => setRating(n)}
-                                  className="focus:outline-none"
+                                  className="rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
                                 >
                                   <Star
                                     className={`w-6 h-6 transition-colors ${
@@ -281,6 +276,7 @@ export default function OrderDetails() {
                                         ? "fill-yellow-400 text-yellow-400"
                                         : "text-gray-300 hover:text-yellow-300"
                                     }`}
+                                    aria-hidden="true"
                                   />
                                 </button>
                               ))}
