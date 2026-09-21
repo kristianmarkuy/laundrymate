@@ -27,8 +27,12 @@ export default function StarRating({
   };
 
   return (
-    <div className="flex items-center gap-1">
-      <div className="flex">
+    <div
+      className="flex items-center gap-1"
+      role="img"
+      aria-label={`${rating.toFixed(1)} out of ${maxRating} stars`}
+    >
+      <div className="flex" aria-hidden="true">
         {[...Array(maxRating)].map((_, index) => {
           const isFilled = index < Math.floor(rating);
           const isHalfFilled = index < rating && index >= Math.floor(rating);

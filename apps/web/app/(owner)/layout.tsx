@@ -13,7 +13,7 @@ export default async function OwnerLayout({
   return (
     <div className="flex">
       <SideNav initialRole={session?.user?.role} />
-      <main className="flex-1">{children}</main>
+      <main id="main-content" className="flex-1 min-w-0 overflow-x-hidden">{children}</main>
     </div>
   );
 }

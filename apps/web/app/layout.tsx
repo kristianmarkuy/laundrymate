@@ -8,8 +8,6 @@ import Providers from "@/components/Providers";
 import NotificationProvider from "@/components/NotificationProvider";
 import { Toaster } from "@/components/ui/toaster";
 
-export const dynamic = "force-dynamic";
-
 const inter = Inter({ subsets: ["latin"] });
 
 export const metadata: Metadata = {
@@ -37,6 +35,12 @@ export default async function RootLayout({
   return (
     <html lang="en">
       <body className={inter.className}>
+        <a
+          href="#main-content"
+          className="sr-only focus:not-sr-only focus:absolute focus:top-4 focus:left-4 focus:z-[100] focus:rounded-md focus:bg-white focus:px-4 focus:py-2 focus:shadow-lg focus:ring-2 focus:ring-purple-500"
+        >
+          Skip to main content
+        </a>
         <SessionProvider session={session}>
           <Providers>
             <NotificationProvider>

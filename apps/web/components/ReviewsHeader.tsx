@@ -22,21 +22,21 @@ export default function ReviewsHeader({
     }));
 
   return (
-    <div className="bg-gradient-to-r from-purple-600 to-blue-600 rounded-lg text-white p-8 mb-4">
+    <div className="bg-gradient-to-r from-purple-600 to-blue-600 rounded-lg text-white p-4 sm:p-8 mb-4">
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
         <div>
           <div className="flex items-center gap-3 mb-2">
-            <Award className="w-8 h-8 text-blue-200" />
-            <h1 className="text-3xl font-bold">Customer Reviews</h1>
+            <Award className="w-8 h-8 text-blue-200" aria-hidden="true" />
+            <h1 className="text-2xl sm:text-3xl font-bold">Customer Reviews</h1>
           </div>
           
-          <div className="flex items-center gap-6 mb-6">
+          <div className="flex flex-col sm:flex-row sm:items-center gap-4 sm:gap-6 mb-6">
             <div className="text-center">
               <div className="text-4xl font-bold mb-1">{averageRating.toFixed(1)}</div>
               <StarRating rating={averageRating} size="lg" />
             </div>
             
-            <div className="h-16 w-px bg-blue-400"></div>
+            <div className="hidden sm:block h-16 w-px bg-blue-400" aria-hidden="true"></div>
             
             <div className="text-center">
               <div className="text-2xl font-bold mb-1">{totalReviews.toLocaleString()}</div>

@@ -86,24 +86,29 @@ export default function NotificationModal({
           <DialogTitle>Notifications</DialogTitle>
         </DialogHeader>
 
-        <div className="flex items-center justify-between mb-4">
-          <div className="flex gap-2">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4">
+          <div className="flex gap-2" role="group" aria-label="Notification filter">
             <Button
+              type="button"
               variant={filter === "all" ? "default" : "outline"}
               size="sm"
+              aria-pressed={filter === "all"}
               onClick={() => setFilter("all")}
             >
               All
             </Button>
             <Button
+              type="button"
               variant={filter === "unread" ? "default" : "outline"}
               size="sm"
+              aria-pressed={filter === "unread"}
               onClick={() => setFilter("unread")}
             >
               Unread
             </Button>
           </div>
           <Button
+            type="button"
             variant="outline"
             size="sm"
             onClick={markAllAsRead}
