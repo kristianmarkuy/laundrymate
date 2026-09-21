@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import Link from "next/link";
 import PageHeader from "@/components/PageHeader";
 import { Skeleton } from "@/components/ui/skeleton";
+import { serviceSchema } from "@/lib/validation";
 import {
   Dialog,
   DialogContent,
@@ -57,6 +58,7 @@ export default function LaundryServices() {
   });
   const [editingId, setEditingId] = useState<string | number | null>(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [formErrors, setFormErrors] = useState<Record<string, string>>({});
 
   const { data: user, isLoading: userLoading } = useQuery({
     queryKey: ["userInfo"],
@@ -88,6 +90,9 @@ export default function LaundryServices() {
         title: "Service added successfully",
         description: "Your new service has been saved.",
       });
+      setFormData({ name: "", category: "Clothing", price: undefined, unit: "", description: "" });
+      setEditingId(null);
+      setFormErrors({});
       setIsModalOpen(false);
     },
     onError: (err: any) =>
@@ -105,43 +110,85 @@ export default function LaundryServices() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ id, ...updates }),
       });
-      return res.json();
+      const data = await res.json();
+      if (!res.ok) throw new Error(data?.error || "Failed to update service");
+      return data;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["services", user?.laundryShop?.id] });
       toast({ title: "Service updated successfully" });
+      setFormData({ name: "", category: "Clothing", price: undefined, unit: "", description: "" });
+      setEditingId(null);
+      setFormErrors({});
       setIsModalOpen(false);
     },
+    onError: (err: Error) =>
+      toast({
+        variant: "destructive",
+        title: "Update Failed",
+        description: err.message,
+      }),
   });
 
   const deleteService = useMutation({
     mutationFn: async (id: string | number) => {
-      await fetch("/api/services", {
+      const res = await fetch("/api/services", {
         method: "DELETE",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ id }),
       });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data?.error || "Failed to delete service");
+      return data;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["services", user?.laundryShop?.id] });
       toast({ title: "Service deleted successfully" });
     },
+    onError: (err: Error) =>
+      toast({
+        variant: "destructive",
+        title: "Delete Failed",
+        description: err.message,
+      }),
   });
+
+  const openAddModal = () => {
+    setFormData({ name: "", category: "Clothing", price: undefined, unit: "", description: "" });
+    setEditingId(null);
+    setFormErrors({});
+    setIsModalOpen(true);
+  };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!formData.name || !formData.price || !formData.unit) return;
 
-    const payload = { ...formData, price: Number(formData.price) };
+    const result = serviceSchema.safeParse({
+      name: formData.name ?? "",
+      category: formData.category ?? "Clothing",
+      price: Number(formData.price),
+      unit: formData.unit ?? "",
+      description: formData.description ?? "",
+    });
+
+    if (!result.success) {
+      const errors: Record<string, string> = {};
+      result.error.issues.forEach((issue) => {
+        const key = issue.path[0];
+        if (typeof key === "string") errors[key] = issue.message;
+      });
+      setFormErrors(errors);
+      return;
+    }
+
+    setFormErrors({});
+    const payload = { ...result.data, description: result.data.description ?? "" };
 
     if (editingId) {
       editService.mutate({ id: editingId, updates: payload });
     } else {
       addService.mutate(payload);
     }
-
-    setFormData({ name: "", category: "Clothing", price: undefined, unit: "", description: "" });
-    setEditingId(null);
   };
 
   const categoryIcons: any = {
@@ -187,9 +234,9 @@ export default function LaundryServices() {
               <p className="text-gray-600 mb-5">
                 Please complete your profile with your shop details first.
               </p>
-              <Link href="/owner/profile">
-                <Button>Go to Profile</Button>
-              </Link>
+              <Button asChild>
+                <Link href="/owner/profile">Go to Profile</Link>
+              </Button>
             </div>
           </div>
         ) : (
@@ -234,6 +281,7 @@ export default function LaundryServices() {
                       unit: service.unit,
                       description: service.description,
                     });
+                    setFormErrors({});
                     setIsModalOpen(true);
                   }}
                 >
@@ -255,23 +303,14 @@ export default function LaundryServices() {
 
         {/* Add Service Card */}
         {user?.laundryShop?.id && (
-          <div
-            className="bg-gray-100 border-dashed border-2 border-gray-300 rounded-2xl flex flex-col justify-center items-center cursor-pointer hover:bg-gray-200 transition p-6"
-            onClick={() => {
-              setFormData({
-                name: "",
-                category: "Clothing",
-                price: undefined,
-                unit: "",
-                description: "",
-              });
-              setEditingId(null);
-              setIsModalOpen(true);
-            }}
+          <button
+            type="button"
+            className="bg-gray-100 border-dashed border-2 border-gray-300 rounded-2xl flex flex-col justify-center items-center cursor-pointer hover:bg-gray-200 transition p-6 w-full"
+            onClick={openAddModal}
           >
-            <Plus className="w-8 h-8 text-gray-500" />
+            <Plus className="w-8 h-8 text-gray-500" aria-hidden="true" />
             <p className="text-gray-600 font-medium mt-2">Add Service</p>
-          </div>
+          </button>
         )}
       </div>
 
@@ -285,27 +324,32 @@ export default function LaundryServices() {
             </DialogDescription>
           </DialogHeader>
 
-          <form onSubmit={handleSubmit} className="space-y-4 mt-2">
-            {["name", "price", "unit", "description"].map((field) => (
+          <form onSubmit={handleSubmit} className="space-y-4 mt-2" noValidate>
+            {(["name", "price", "unit", "description"] as const).map((field) => (
               <div key={field}>
-                <label className="block text-sm font-medium text-gray-700 capitalize mb-1">
+                <label htmlFor={`service-${field}`} className="block text-sm font-medium text-gray-700 capitalize mb-1">
                   {field}
                 </label>
                 <input
+                  id={`service-${field}`}
                   type={field === "price" ? "number" : "text"}
                   placeholder={field === "price" ? "₱" : `Enter ${field}`}
-                  value={formData[field as keyof Service] || ""}
+                  value={String(formData[field] ?? "")}
                   onChange={(e) =>
                     setFormData({ ...formData, [field]: e.target.value })
                   }
                   className="w-full p-2 border rounded-lg focus:ring-2 focus:ring-blue-400 text-sm"
                 />
+                {formErrors[field] && (
+                  <p className="text-red-500 text-sm mt-1" role="alert">{formErrors[field]}</p>
+                )}
               </div>
             ))}
 
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">Category</label>
+              <label htmlFor="service-category" className="block text-sm font-medium text-gray-700 mb-1">Category</label>
               <select
+                id="service-category"
                 value={formData.category}
                 onChange={(e) => setFormData({ ...formData, category: e.target.value })}
                 className="w-full p-2 border rounded-lg focus:ring-2 focus:ring-blue-400 bg-white text-sm"

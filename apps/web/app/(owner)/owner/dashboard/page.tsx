@@ -5,17 +5,18 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { PhilippinePeso, ShoppingBag, Users, ClipboardList } from "lucide-react";
 import Link from "next/link";
-import {
-  XAxis,
-  YAxis,
-  Tooltip,
-  CartesianGrid,
-  ResponsiveContainer,
-  BarChart,
-  Bar,
-} from "recharts";
+import dynamic from "next/dynamic";
 import Loader from "@/components/Loader";
 import PageHeader from "@/components/PageHeader";
+
+const RevenueChart = dynamic(() => import("@/components/RevenueChart"), {
+  ssr: false,
+  loading: () => (
+    <div className="flex h-[300px] items-center justify-center">
+      <Loader />
+    </div>
+  ),
+});
 
 type DashboardStats = {
   totalBookings: number;
@@ -125,11 +126,9 @@ export default function ShopOwnerDashboard() {
               <p className="text-gray-600 mb-4 sm:mb-6">
                 Please update your shop details in your profile.
               </p>
-              <Link href="/owner/profile">
-                <Button className="w-full sm:w-auto bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 text-white px-6 sm:px-8 py-2 rounded-lg font-medium transition-colors">
-                  Go to Profile
-                </Button>
-              </Link>
+              <Button asChild variant="brand" className="w-full sm:w-auto px-6 sm:px-8 py-2 rounded-lg font-medium">
+                <Link href="/owner/profile">Go to Profile</Link>
+              </Button>
             </div>
           </div>
       ) : (
@@ -203,19 +202,7 @@ export default function ShopOwnerDashboard() {
               </CardTitle>
             </CardHeader>
             <CardContent>
-              <ResponsiveContainer width="100%" height={300}>
-                <BarChart 
-                  data={stats.revenueTrend.slice(-5)} 
-                  barCategoryGap="40%" // wider gap between bars
-                  barSize={30} // fixed bar width
-                >
-                  <CartesianGrid strokeDasharray="3 3" />
-                  <XAxis dataKey="month" />
-                  <YAxis />
-                  <Tooltip />
-                  <Bar dataKey="revenue" fill="#4f46e5" radius={[6, 6, 0, 0]} />
-                </BarChart>
-              </ResponsiveContainer>
+              <RevenueChart data={stats.revenueTrend.slice(-5)} />
             </CardContent>
           </Card>
 
@@ -235,14 +222,13 @@ export default function ShopOwnerDashboard() {
                     </span>
                   </div>
                 ))}
-                <Link href={`/owner/bookings`} passHref className="flex-1">
-                  <Button
-                    variant="outline"
-                    className="w-full mt-3 bg-purple-600 text-white hover:bg-purple-800 hover:text-white"
-                  >
-                    View All
-                  </Button>
-                </Link>
+                <Button
+                  asChild
+                  variant="outline"
+                  className="w-full mt-3 bg-purple-600 text-white hover:bg-purple-800 hover:text-white"
+                >
+                  <Link href="/owner/bookings">View All</Link>
+                </Button>
               </CardContent>
             </Card>
             <Card className="shadow-lg">
@@ -271,14 +257,13 @@ export default function ShopOwnerDashboard() {
                   <p className="text-muted-foreground">No reviews yet</p>
                 )}
 
-                <Link href={`/owner/reviews`} passHref className="flex-1">
-                  <Button
-                    variant="outline"
-                    className="w-full mt-3 bg-blue-600 text-white hover:bg-blue-800 hover:text-white"
-                  >
-                    View All
-                  </Button>
-                </Link>
+                <Button
+                  asChild
+                  variant="outline"
+                  className="w-full mt-3 bg-blue-600 text-white hover:bg-blue-800 hover:text-white"
+                >
+                  <Link href="/owner/reviews">View All</Link>
+                </Button>
               </CardContent>
             </Card>
           </div>

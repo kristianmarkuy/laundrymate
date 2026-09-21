@@ -4,6 +4,7 @@ import { useState, useEffect } from "react";
 import { Search } from "lucide-react";
 import Loader from "@/components/Loader";
 import PageHeader from "@/components/PageHeader";
+import { TableHeaderCell } from "@/components/TableHeaderCell";
 
 type Customer = {
   id: string;
@@ -84,9 +85,11 @@ export default function CustomersPage() {
         <div className="p-4">
           <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-6 space-y-4 sm:space-y-0">
             <div className="relative w-full sm:w-80">
-              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-4 h-4" />
+              <label htmlFor="customer-search" className="sr-only">Search customers</label>
+              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-4 h-4" aria-hidden="true" />
               <input
-                type="text"
+                id="customer-search"
+                type="search"
                 placeholder="Search"
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
@@ -95,8 +98,9 @@ export default function CustomersPage() {
             </div>
 
             <div className="flex items-center space-x-2">
-              <span className="text-sm text-gray-500">Sort by:</span>
+              <label htmlFor="customer-sort" className="text-sm text-gray-500">Sort by:</label>
               <select
+                id="customer-sort"
                 value={sortBy}
                 onChange={(e) => setSortBy(e.target.value)}
                 className="px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-purple-500 outline-none bg-white"
@@ -117,10 +121,10 @@ export default function CustomersPage() {
                   <table className="w-full">
                     <thead className="bg-gray-50 border-b border-gray-200">
                       <tr>
-                        <Th>Customer Name</Th>
-                        <Th>Phone Number</Th>
-                        <Th>Email</Th>
-                        <Th>Bookings</Th>
+                        <TableHeaderCell>Customer Name</TableHeaderCell>
+                        <TableHeaderCell>Phone Number</TableHeaderCell>
+                        <TableHeaderCell>Email</TableHeaderCell>
+                        <TableHeaderCell>Bookings</TableHeaderCell>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-gray-200">
@@ -176,10 +180,10 @@ export default function CustomersPage() {
                     <table className="w-full">
                       <thead className="bg-gray-50 border-b border-gray-200">
                         <tr>
-                          <Th>Customer Name</Th>
-                          <Th>Phone Number</Th>
-                          <Th>Email</Th>
-                          <Th>Bookings</Th>
+                          <TableHeaderCell>Customer Name</TableHeaderCell>
+                          <TableHeaderCell>Phone Number</TableHeaderCell>
+                          <TableHeaderCell>Email</TableHeaderCell>
+                          <TableHeaderCell>Bookings</TableHeaderCell>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-gray-200">
@@ -234,10 +238,3 @@ export default function CustomersPage() {
   );
 }
 
-function Th({ children }: { children: React.ReactNode }) {
-  return (
-    <th className="px-6 py-4 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-      {children}
-    </th>
-  );
-}

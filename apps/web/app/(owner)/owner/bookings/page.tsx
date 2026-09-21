@@ -1,10 +1,26 @@
 "use client"
 
-import { useState, useEffect } from "react"
+import { useState, useEffect, useMemo } from "react"
 import { useQuery } from "@tanstack/react-query"
-import { Card } from "@/components/ui/card"
+import {
+  Calendar,
+  ChevronDown,
+  ClipboardList,
+  CreditCard,
+  Package,
+  RefreshCw,
+  Search,
+  User,
+} from "lucide-react"
+import {
+  Card,
+  CardContent,
+  CardFooter,
+  CardHeader,
+} from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
+import { Input } from "@/components/ui/input"
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -12,17 +28,45 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogDescription,
-} from "@/components/ui/dialog"
-import { Input } from "@/components/ui/input"
+  Tabs,
+  TabsContent,
+  TabsList,
+  TabsTrigger,
+} from "@/components/ui/tabs"
 import { Skeleton } from "@/components/ui/skeleton"
-import { Booking, mapBooking, Service, statusColors } from "@/lib/utils"
+import { Booking, mapBooking, Service, cn } from "@/lib/utils"
 import { toast } from "@/hooks/use-toast"
+import BookingDetailDialog from "@/components/bookings/BookingDetailDialog"
+import BookingStatusBadge from "@/components/BookingStatusBadge"
 import PageHeader from "@/components/PageHeader"
+
+const STATUS_OPTIONS: Booking["status"][] = [
+  "PENDING",
+  "ACCEPTED",
+  "PROCESSING",
+  "READY FOR PICKUP",
+  "COMPLETED",
+  "CANCELLED",
+]
+
+const PAYMENT_OPTIONS: Booking["paymentStatus"][] = ["UNPAID", "PAID", "PARTIAL"]
+
+const paymentBadgeColors: Record<Booking["paymentStatus"], string> = {
+  PAID: "bg-green-100 text-green-700",
+  UNPAID: "bg-red-100 text-red-700",
+  PARTIAL: "bg-amber-100 text-amber-700",
+}
+
+function isActiveBooking(status: Booking["status"]) {
+  return status !== "COMPLETED" && status !== "CANCELLED"
+}
+
+function filterByTab(bookings: Booking[], tab: string) {
+  if (tab === "active") return bookings.filter((b) => isActiveBooking(b.status))
+  if (tab === "completed") return bookings.filter((b) => b.status === "COMPLETED")
+  if (tab === "cancelled") return bookings.filter((b) => b.status === "CANCELLED")
+  return bookings
+}
 
 export default function BookingsTable() {
   const [selectedBooking, setSelectedBooking] = useState<Booking | null>(null)
@@ -31,10 +75,14 @@ export default function BookingsTable() {
   const [ownersNote, setOwnersNote] = useState("")
   const [statusLoad, setStatusLoad] = useState<{ [key: string]: boolean }>({})
   const [paymentLoad, setPaymentLoad] = useState<{ [key: string]: boolean }>({})
+  const [activeTab, setActiveTab] = useState("active")
+  const [searchTerm, setSearchTerm] = useState("")
+  const [sortBy, setSortBy] = useState<"newest" | "oldest" | "highest" | "lowest">("newest")
 
   const {
     data: bookings = [],
     isLoading,
+    isFetching,
     refetch,
   } = useQuery<Booking[], Error>({
     queryKey: ["shopBookings"],
@@ -56,6 +104,40 @@ export default function BookingsTable() {
     }
   }, [selectedBooking])
 
+  const stats = useMemo(() => {
+    const pending = bookings.filter((b) => b.status === "PENDING").length
+    const inProgress = bookings.filter((b) =>
+      ["ACCEPTED", "PROCESSING"].includes(b.status)
+    ).length
+    const ready = bookings.filter((b) => b.status === "READY FOR PICKUP").length
+    const unpaid = bookings.filter(
+      (b) => b.paymentStatus !== "PAID" && isActiveBooking(b.status)
+    ).length
+
+    return { pending, inProgress, ready, unpaid }
+  }, [bookings])
+
+  const filteredBookings = useMemo(() => {
+    const tabbed = filterByTab(bookings, activeTab)
+    const searched = tabbed.filter((b) => {
+      const query = searchTerm.trim().toLowerCase()
+      if (!query) return true
+      return (
+        b.bookingNumber.toLowerCase().includes(query) ||
+        b.customer.toLowerCase().includes(query) ||
+        b.instructions.toLowerCase().includes(query)
+      )
+    })
+
+    return [...searched].sort((a, b) => {
+      if (sortBy === "highest") return b.total - a.total
+      if (sortBy === "lowest") return a.total - b.total
+      const dateA = new Date(a.createdAt).getTime()
+      const dateB = new Date(b.createdAt).getTime()
+      return sortBy === "oldest" ? dateA - dateB : dateB - dateA
+    })
+  }, [bookings, activeTab, searchTerm, sortBy])
+
   const updateStatus = async (id: string, newStatus: Booking["status"]) => {
     setStatusLoad((prev) => ({ ...prev, [id]: true }))
     try {
@@ -69,8 +151,8 @@ export default function BookingsTable() {
       if (!res.ok) throw new Error(updated.error || "Failed to update booking")
 
       toast({
-        title: "Success",
-        description: `Booking status updated to ${updated.status}`,
+        title: "Status updated",
+        description: `Booking is now ${updated.status.toLowerCase()}.`,
         duration: 2000,
       })
 
@@ -103,8 +185,8 @@ export default function BookingsTable() {
       if (!res.ok) throw new Error(updated.error || "Failed to update payment")
 
       toast({
-        title: "Success",
-        description: `Payment status updated to ${updated.paymentStatus}`,
+        title: "Payment updated",
+        description: `Payment status is now ${updated.paymentStatus.toLowerCase()}.`,
         duration: 2000,
       })
 
@@ -149,8 +231,8 @@ export default function BookingsTable() {
       if (!res.ok) throw new Error(updated.error || "Failed to update services")
 
       toast({
-        title: "Success",
-        description: `Booking details updated.`,
+        title: "Saved",
+        description: "Booking details updated successfully.",
         duration: 2000,
       })
 
@@ -178,292 +260,306 @@ export default function BookingsTable() {
     )
   }
 
-  return (
-    <div className="bg-gray-50 h-screen">
-      <PageHeader headerLabel="Bookings" subHeaderLabel="Manage your bookings" />
+  const renderBookingCard = (b: Booking) => {
+    const isLocked = b.status === "COMPLETED" || b.status === "CANCELLED"
+    const serviceCount = b.services.reduce((sum, s) => sum + s.quantity, 0)
 
-      {isLoading ? (
-        <div className="grid sm:grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 p-4">
-          {Array.from({ length: 6 }).map((_, i) => (
-            <Card
-              key={i}
-              className="py-3 px-5 shadow-md flex flex-col justify-between rounded-xl border border-gray-200"
-            >
-              <div className="flex justify-between items-center mb-3">
-                <Skeleton className="h-5 w-24 rounded-sm" />
-                <Skeleton className="h-5 w-20 rounded-sm" />
+    return (
+      <Card
+        key={b.id}
+        className="bg-white border border-gray-200 shadow-sm hover:shadow-md transition-shadow"
+      >
+        <CardHeader className="pb-3">
+          <div className="flex items-start justify-between gap-3">
+            <div className="min-w-0 space-y-2">
+              <div className="flex items-center gap-2">
+                <Package className="h-4 w-4 shrink-0 text-gray-500" />
+                <span className="font-semibold text-gray-900 truncate">
+                  {b.bookingNumber}
+                </span>
               </div>
-              <div className="space-y-2">
-                <Skeleton className="h-4 w-32" />
-                <Skeleton className="h-4 w-24" />
-                <Skeleton className="h-4 w-40" />
-                <Skeleton className="h-4 w-20" />
-              </div>
-              <div className="flex flex-col gap-2 mt-4">
-                <Skeleton className="h-8 w-full rounded-md" />
-                <Skeleton className="h-8 w-full rounded-md" />
-                <Skeleton className="h-8 w-full rounded-md" />
-              </div>
-            </Card>
-          ))}
-        </div>
-      ) : bookings.length === 0 ? (
-        <div className="col-span-full flex items-center justify-center">
-          <div className="rounded-2xl bg-white shadow-lg p-6 sm:p-8 text-center w-full max-w-md">
-            <h2 className="text-xl sm:text-2xl font-semibold text-gray-800">
-              No Bookings Yet
-            </h2>
-          </div>
-        </div>
-      ) : (
-        <div className="grid sm:grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 p-4">
-          {bookings.map((b) => (
-            <Card
-              key={b.id}
-              className="py-3 px-5 shadow-md flex flex-col justify-between rounded-xl border border-gray-200"
-            >
-              <div className="flex justify-between items-center">
+              <div className="flex flex-wrap items-center gap-2">
+                <BookingStatusBadge status={b.status} />
                 <Badge
-                  className={`${statusColors[b.status]} text-white px-2 py-1 w-28 rounded-sm`}
+                  className={cn(
+                    paymentBadgeColors[b.paymentStatus],
+                    "font-medium text-xs"
+                  )}
                 >
-                  <p className="text-center w-full">{b.status}</p>
-                </Badge>
-                <Badge className="bg-indigo-400 text-white">
                   {b.paymentStatus}
                 </Badge>
               </div>
+            </div>
+            <p className="text-lg font-bold text-gray-900 shrink-0">₱{b.total}</p>
+          </div>
+        </CardHeader>
 
-              <div className="mt-3 space-y-1">
-                <p className="text-sm font-bold text-gray-900">{b.bookingNumber}</p>
-                <p className="text-sm text-gray-600">{b.customer}</p>
-                {b.instructions && (
-                  <p className="text-sm text-gray-500 italic">{b.instructions}</p>
-                )}
-                <p className="text-sm font-medium">
-                  Total: <span className="text-gray-800">₱{b.total}</span>
-                </p>
-              </div>
+        <CardContent className="space-y-3">
+          <div className="flex items-center gap-2 text-sm text-gray-600">
+            <User className="h-4 w-4 shrink-0" />
+            <span className="truncate">{b.customer}</span>
+          </div>
 
-              <div className="flex flex-col gap-2 mt-4">
-                <DropdownMenu>
-                  <DropdownMenuTrigger asChild>
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      disabled={
-                        statusLoad[b.id] ||
-                        b.status === "COMPLETED" ||
-                        b.status === "CANCELLED"
-                      }
-                      className="bg-amber-400 text-white hover:bg-amber-600 hover:text-white"
-                    >
-                      {statusLoad[b.id] ? "Updating..." : "Change Status"}
-                    </Button>
-                  </DropdownMenuTrigger>
-                  <DropdownMenuContent>
-                    {[
-                      "PENDING",
-                      "ACCEPTED",
-                      "PROCESSING",
-                      "READY FOR PICKUP",
-                      "COMPLETED",
-                      "CANCELLED",
-                    ].map((s) => (
-                      <DropdownMenuItem
-                        key={s}
-                        onClick={() => updateStatus(b.id, s as Booking["status"])}
-                      >
-                        {s}
-                      </DropdownMenuItem>
-                    ))}
-                  </DropdownMenuContent>
-                </DropdownMenu>
+          <div className="flex items-center gap-2 text-sm text-gray-600">
+            <Calendar className="h-4 w-4 shrink-0" />
+            <span>{b.createdAt}</span>
+          </div>
 
-                <DropdownMenu>
-                  <DropdownMenuTrigger asChild>
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      disabled={paymentLoad[b.id]  ||
-                        b.status === "COMPLETED" ||
-                        b.status === "CANCELLED"
-                      }
-                      className="bg-indigo-400 hover:bg-indigo-600 text-white hover:text-white"
-                    >
-                      {paymentLoad[b.id] ? "Updating..." : "Payment Status"}
-                    </Button>
-                  </DropdownMenuTrigger>
-                  <DropdownMenuContent>
-                    {["UNPAID", "PAID", "PARTIAL"].map((s) => (
-                      <DropdownMenuItem
-                        key={s}
-                        onClick={() =>
-                          updatePaymentStatus(b.id, s as Booking["paymentStatus"])
-                        }
-                      >
-                        {s}
-                      </DropdownMenuItem>
-                    ))}
-                  </DropdownMenuContent>
-                </DropdownMenu>
+          <div className="rounded-lg bg-gray-50 px-3 py-2 text-sm">
+            <p className="font-medium text-gray-900">
+              {b.services.length} service{b.services.length !== 1 ? "s" : ""} ·{" "}
+              {serviceCount} item{serviceCount !== 1 ? "s" : ""}
+            </p>
+            {b.services.length > 0 && (
+              <p className="text-gray-500 truncate mt-0.5">
+                {b.services.map((s) => `${s.name} ×${s.quantity}`).join(", ")}
+              </p>
+            )}
+          </div>
 
-                <Button
-                  size="sm"
-                  onClick={() => setSelectedBooking(b)}
-                  className="bg-gray-500 hover:bg-gray-600 text-white"
-                >
-                  View Details
-                </Button>
-              </div>
-            </Card>
-          ))}
-        </div>
-      )}
-
-      <Dialog
-        open={!!selectedBooking}
-        onOpenChange={() => setSelectedBooking(null)}
-      >
-        <DialogContent className="max-w-xl rounded-xl shadow-lg text-sm">
-          {selectedBooking && (
-            <>
-              <DialogHeader>
-                <DialogTitle className="font-bold">
-                  {selectedBooking.bookingNumber}
-                </DialogTitle>
-                <DialogDescription>
-                  Overview of booking information
-                </DialogDescription>
-              </DialogHeader>
-
-              <div className="space-y-6">
-                <div className="grid grid-cols-2 gap-y-2">
-                  <p className="font-semibold text-gray-600">Customer:</p>
-                  <p className="text-gray-900">
-                    {selectedBooking.customer.toUpperCase()}
-                  </p>
-
-                  <p className="font-semibold text-gray-600">Status:</p>
-                  <Badge
-                    className={`${statusColors[selectedBooking.status]} text-white`}
-                  >
-                    {selectedBooking.status}
-                  </Badge>
-
-                  <p className="font-semibold text-gray-600">Payment:</p>
-                  <Badge
-                    className={
-                      selectedBooking.paymentStatus === "PAID"
-                        ? "bg-green-600 text-white"
-                        : selectedBooking.paymentStatus === "UNPAID"
-                        ? "bg-rose-600 text-white"
-                        : "bg-yellow-600 text-white"
-                    }
-                  >
-                    {selectedBooking.paymentStatus}
-                  </Badge>
-
-                  <p className="font-semibold text-gray-600">Date:</p>
-                  <p className="text-gray-900">{selectedBooking.createdAt}</p>
-                </div>
-
-                <div className="border-t pt-2">
-                  <p className="font-semibold text-gray-600 mb-1">Instructions:</p>
-                  <p className="text-gray-800 italic">
-                    {selectedBooking.instructions || "None"}
-                  </p>
-                </div>
-
-                <div className="border-t pt-2">
-                  <p className="font-semibold text-gray-600 mb-2">Services:</p>
-                  {selectedBooking.services.length > 0 ? (
-                    <div className="rounded-lg border bg-gray-50 p-3 space-y-2">
-                      {services.map((s, i) => (
-                        <div
-                          key={i}
-                          className="flex justify-between items-center text-sm text-gray-800"
-                        >
-                          <span>
-                            {s.name} — Booked: {s.quantity}x
-                          </span>
-
-                          <div className="flex items-center gap-2">
-                            <label className="text-gray-500 text-xs">Actual:</label>
-                            <Input
-                              type="number"
-                              disabled={selectedBooking.status === "COMPLETED" ||
-                                selectedBooking.status === "CANCELLED"}
-                              min={0}
-                              value={s.actualQuantity ?? ""}
-                              onChange={(e) =>
-                                handleActualQuantityChange(i, e.target.value)
-                              }
-                              className="w-16 px-2 py-1 border rounded text-sm text-gray-900"
-                            />
-
-                            <span>₱{s.price}</span>
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  ) : (
-                    <p className="text-sm text-gray-500 italic">
-                      No services listed
-                    </p>
-                  )}
-                </div>
-
-                <div className="border-t pt-4">
-                  <p className="font-semibold text-lg text-gray-900 flex justify-between">
-                    <span>Total:</span>
-                    <span className="text-green-600">
-                      ₱
-                      {services.reduce(
-                        (sum, s) =>
-                          sum + s.price * (s.actualQuantity ?? s.quantity),
-                        0
-                      )}
-                    </span>
-                  </p>
-                </div>
-              </div>
-
-              <div className="border-t pt-4">
-                <label
-                  htmlFor="ownersNote"
-                  className="font-semibold text-gray-600 mb-1 block"
-                >
-                  Owner’s Note:
-                </label>
-                <textarea
-                  id="ownersNote"
-                  disabled={selectedBooking.status === "COMPLETED" ||
-                    selectedBooking.status === "CANCELLED"}
-                  value={ownersNote}
-                  onChange={(e) => setOwnersNote(e.target.value)}
-                  placeholder="Add a note for this booking..."
-                  className="w-full rounded-lg border px-3 py-2 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-lime-500"
-                  rows={3}
-                />
-              </div>
-
-              <div className="pt-6 flex justify-end gap-2 border-t">
-                <Button variant="outline" onClick={() => setSelectedBooking(null)}>
-                  Close
-                </Button>
-                <Button
-                  className="bg-purple-600 hover:bg-purple-800 hover:text-white text-white"
-                  onClick={saveServiceQuantities}
-                  disabled={qtyLoading || selectedBooking.status === "COMPLETED" ||
-                    selectedBooking.status === "CANCELLED"}
-                >
-                  {qtyLoading ? "Please Wait..." : "Save Changes"}
-                </Button>
-              </div>
-            </>
+          {b.instructions && (
+            <p className="text-sm text-gray-500 italic line-clamp-2">
+              &ldquo;{b.instructions}&rdquo;
+            </p>
           )}
-        </DialogContent>
-      </Dialog>
+        </CardContent>
+
+        <CardFooter className="flex flex-col gap-2 border-t border-gray-100 pt-4">
+          <Button
+            variant="brand"
+            size="sm"
+            className="w-full"
+            onClick={() => setSelectedBooking(b)}
+          >
+            View Details
+          </Button>
+
+          <div className="grid grid-cols-2 gap-2 w-full">
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  disabled={statusLoad[b.id] || isLocked}
+                  className="w-full"
+                >
+                  {statusLoad[b.id] ? (
+                    "Updating..."
+                  ) : (
+                    <>
+                      Status
+                      <ChevronDown className="ml-1 h-3.5 w-3.5" />
+                    </>
+                  )}
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="start">
+                {STATUS_OPTIONS.map((s) => (
+                  <DropdownMenuItem
+                    key={s}
+                    disabled={s === b.status}
+                    onClick={() => updateStatus(b.id, s)}
+                  >
+                    {s}
+                  </DropdownMenuItem>
+                ))}
+              </DropdownMenuContent>
+            </DropdownMenu>
+
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  disabled={paymentLoad[b.id] || isLocked}
+                  className="w-full"
+                >
+                  {paymentLoad[b.id] ? (
+                    "Updating..."
+                  ) : (
+                    <>
+                      <CreditCard className="mr-1 h-3.5 w-3.5" />
+                      Payment
+                      <ChevronDown className="ml-1 h-3.5 w-3.5" />
+                    </>
+                  )}
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                {PAYMENT_OPTIONS.map((s) => (
+                  <DropdownMenuItem
+                    key={s}
+                    disabled={s === b.paymentStatus}
+                    onClick={() => updatePaymentStatus(b.id, s)}
+                  >
+                    {s}
+                  </DropdownMenuItem>
+                ))}
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </div>
+        </CardFooter>
+      </Card>
+    )
+  }
+
+  const renderSkeleton = () => (
+    <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-6">
+      {Array.from({ length: 6 }).map((_, i) => (
+        <Card key={i} className="border border-gray-200 shadow-sm">
+          <CardHeader className="pb-3">
+            <div className="flex justify-between">
+              <Skeleton className="h-5 w-32" />
+              <Skeleton className="h-6 w-16" />
+            </div>
+            <div className="flex gap-2 mt-2">
+              <Skeleton className="h-5 w-20 rounded-full" />
+              <Skeleton className="h-5 w-16 rounded-full" />
+            </div>
+          </CardHeader>
+          <CardContent className="space-y-3">
+            <Skeleton className="h-4 w-40" />
+            <Skeleton className="h-4 w-36" />
+            <Skeleton className="h-14 w-full rounded-lg" />
+          </CardContent>
+          <CardFooter className="flex flex-col gap-2 border-t pt-4">
+            <Skeleton className="h-9 w-full" />
+            <div className="grid grid-cols-2 gap-2 w-full">
+              <Skeleton className="h-9 w-full" />
+              <Skeleton className="h-9 w-full" />
+            </div>
+          </CardFooter>
+        </Card>
+      ))}
+    </div>
+  )
+
+  const renderEmptyState = (tab: string) => (
+    <div className="text-center py-16">
+      <ClipboardList className="h-16 w-16 text-gray-300 mx-auto mb-4" />
+      <h3 className="text-lg font-medium text-gray-900 mb-2">
+        {searchTerm
+          ? "No bookings match your search"
+          : `No ${tab !== "all" ? tab : ""} bookings yet`}
+      </h3>
+      <p className="text-gray-600 max-w-sm mx-auto">
+        {searchTerm
+          ? "Try a different booking number, customer name, or clear the search."
+          : "New customer bookings will show up here as they come in."}
+      </p>
+    </div>
+  )
+
+  return (
+    <div className="min-h-screen bg-gray-50">
+      <PageHeader
+        headerLabel="Bookings"
+        subHeaderLabel="Manage and track all customer orders"
+      />
+
+      <div className="p-4 md:p-6 space-y-6">
+        {!isLoading && bookings.length > 0 && (
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+            {[
+              { label: "Pending", value: stats.pending, color: "text-yellow-700 bg-yellow-50 border-yellow-100" },
+              { label: "In Progress", value: stats.inProgress, color: "text-purple-700 bg-purple-50 border-purple-100" },
+              { label: "Ready for Pickup", value: stats.ready, color: "text-orange-700 bg-orange-50 border-orange-100" },
+              { label: "Unpaid (Active)", value: stats.unpaid, color: "text-red-700 bg-red-50 border-red-100" },
+            ].map((stat) => (
+              <Card key={stat.label} className={cn("border shadow-sm", stat.color)}>
+                <CardContent className="p-4">
+                  <p className="text-xs font-medium opacity-80">{stat.label}</p>
+                  <p className="text-2xl font-bold mt-1">{stat.value}</p>
+                </CardContent>
+              </Card>
+            ))}
+          </div>
+        )}
+
+        <div className="bg-white rounded-xl border border-gray-100 p-4 shadow-sm">
+          <div className="flex flex-col lg:flex-row gap-4">
+            <div className="relative flex-1">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
+              <Input
+                type="search"
+                placeholder="Search by booking #, customer, or notes..."
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                className="pl-9"
+              />
+            </div>
+
+            <div className="flex items-center gap-3">
+              <label htmlFor="booking-sort" className="text-sm font-medium text-gray-700 shrink-0">
+                Sort
+              </label>
+              <select
+                id="booking-sort"
+                value={sortBy}
+                onChange={(e) =>
+                  setSortBy(e.target.value as typeof sortBy)
+                }
+                className="px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent bg-white text-sm"
+              >
+                <option value="newest">Newest first</option>
+                <option value="oldest">Oldest first</option>
+                <option value="highest">Highest total</option>
+                <option value="lowest">Lowest total</option>
+              </select>
+
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => refetch()}
+                disabled={isFetching}
+                className="shrink-0"
+              >
+                <RefreshCw className={cn("h-4 w-4", isFetching && "animate-spin")} />
+              </Button>
+            </div>
+          </div>
+        </div>
+
+        <Tabs value={activeTab} onValueChange={setActiveTab}>
+          <TabsList className="grid w-full md:w-auto grid-cols-2 md:grid-cols-4 h-auto">
+            <TabsTrigger value="active">Active</TabsTrigger>
+            <TabsTrigger value="completed">Completed</TabsTrigger>
+            <TabsTrigger value="cancelled">Cancelled</TabsTrigger>
+            <TabsTrigger value="all">All</TabsTrigger>
+          </TabsList>
+
+          {["active", "completed", "cancelled", "all"].map((tab) => (
+            <TabsContent key={tab} value={tab} className="mt-6">
+              {isLoading ? (
+                renderSkeleton()
+              ) : filteredBookings.length === 0 ? (
+                renderEmptyState(tab)
+              ) : (
+                <>
+                  <p className="text-sm text-gray-500 mb-4">
+                    Showing {filteredBookings.length} booking
+                    {filteredBookings.length !== 1 ? "s" : ""}
+                  </p>
+                  <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-6">
+                    {filteredBookings.map(renderBookingCard)}
+                  </div>
+                </>
+              )}
+            </TabsContent>
+          ))}
+        </Tabs>
+      </div>
+
+      <BookingDetailDialog
+        booking={selectedBooking}
+        services={services}
+        ownersNote={ownersNote}
+        qtyLoading={qtyLoading}
+        onClose={() => setSelectedBooking(null)}
+        onOwnersNoteChange={setOwnersNote}
+        onActualQuantityChange={handleActualQuantityChange}
+        onSave={saveServiceQuantities}
+      />
     </div>
   )
 }
