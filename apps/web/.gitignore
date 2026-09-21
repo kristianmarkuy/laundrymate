@@ -49,3 +49,8 @@ yarn-error.log*
 
 /lib/generated/prisma
 migrations
+
+.impeccable/
+.agents/
+.codex/
+.cursor/
